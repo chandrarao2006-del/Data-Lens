@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: datalens-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SESSION_COOKIE_NAME
+        value: datalens_session_token
+      - key: SESSION_TTL_MINUTES
+        value: "120"
+      - key: SESSION_STORAGE_DIR
+        value: /tmp/datalens_sessions
+      - key: METADATA_DB_PATH
+        value: /tmp/datalens_meta.db
+      - key: MAX_UPLOAD_MB
+        value: "25"
+      - key: MAX_SESSION_MB
+        value: "100"
+      - key: MAX_ZIP_FILES
+        value: "50"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: SESSION_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

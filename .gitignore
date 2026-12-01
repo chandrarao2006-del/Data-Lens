@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node / Next.js
+node_modules/
+.next/
+frontend/.next/
+frontend/out/
+test-results/
+playwright-report/
+frontend/playwright-report/
+frontend/test-results/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env.local
+
+# Local Storage / Data / Generated Large Fixtures
+*.db
+*.sqlite
+*.sqlite3
+data/raw/
+data/generated/
+datalens_sessions/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
