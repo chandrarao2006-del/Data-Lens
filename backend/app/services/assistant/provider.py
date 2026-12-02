@@ -130,6 +130,64 @@ def _strip_json_fences(raw_text: str) -> str:
     return cleaned
 
 
+def _normalize_plan_payload(raw_payload: Any) -> dict[str, Any]:
+    """Coerce benign LLM JSON type quirks into strict QueryPlan field shapes without inventing columns."""
+    if isinstance(raw_payload, list) and raw_payload and isinstance(raw_payload[0], dict):
+        payload = dict(raw_payload[0])
+    elif isinstance(raw_payload, dict):
+        payload = dict(raw_payload)
+    else:
+        return {}
+
+    payload.pop("sql_override", None)
+
+    gb = payload.get("group_by")
+    if isinstance(gb, list):
+        payload["group_by"] = str(gb[0]) if gb else None
+
+    agg = str(payload.get("aggregation") or "sum").lower().strip()
+    if agg in {"average", "mean"}:
+        agg = "avg"
+    elif agg not in {"sum", "avg", "count", "min", "max"}:
+        agg = "sum"
+    payload["aggregation"] = agg
+
+    tg = str(payload.get("time_grain") or "month").lower().strip()
+    if tg not in {"day", "week", "month", "quarter", "year"}:
+        tg = "month"
+    payload["time_grain"] = tg
+
+    sd = str(payload.get("sort_dir") or "desc").lower().strip()
+    payload["sort_dir"] = sd if sd in {"asc", "desc"} else "desc"
+
+    lim = payload.get("limit")
+    if lim is None:
+        payload["limit"] = 10
+    elif isinstance(lim, (int, float)):
+        payload["limit"] = max(1, min(100, int(lim)))
+
+    ct = str(payload.get("chart_type") or ("bar" if payload.get("group_by") else "table")).lower().strip()
+    if ct == "column":
+        ct = "bar"
+    elif ct not in {"none", "bar", "line", "table"}:
+        ct = "table"
+    payload["chart_type"] = ct
+
+    if payload.get("filters") is None:
+        payload["filters"] = []
+    elif isinstance(payload.get("filters"), dict):
+        payload["filters"] = [payload["filters"]]
+
+    if payload.get("explanation") is None:
+        payload["explanation"] = ""
+    if payload.get("required_roles") is None:
+        payload["required_roles"] = []
+    if payload.get("alternative_columns") is None:
+        payload["alternative_columns"] = []
+
+    return payload
+
+
 class LLMProvider(ABC):
     """Abstract LLM interface so Gemini or alternative providers can be swapped cleanly."""
 
@@ -422,12 +480,20 @@ class GeminiProvider(LLMProvider):
         prompt = (
             "You translate analytics questions into a strict JSON QueryPlan.\n"
             "Rules:\n"
-            "1. Output ONLY valid JSON matching QueryPlan fields: intent, metric_column, "
-            "aggregation, group_by, date_column, time_grain, filters, sort_dir, limit, chart_type, explanation.\n"
-            "2. Allowed intents: metric_summary, groupby_aggregate, top_n, time_trend, "
-            "period_compare, pareto, insights, schema_info, unsupported.\n"
-            "3. ONLY reference column names present in the provided schema list. Never invent column names.\n"
-            "4. Never output Python code or sql_override.\n"
+            "1. Output ONLY a single JSON object (never a list) with keys:\n"
+            '   - "intent": one of "metric_summary", "groupby_aggregate", "top_n", "time_trend", "period_compare", "pareto", "insights", "schema_info", "unsupported"\n'
+            '   - "metric_column": exact column name string or null\n'
+            '   - "aggregation": one of "sum", "avg", "count", "min", "max" (use string, never null)\n'
+            '   - "group_by": single exact column name string or null (NEVER a list)\n'
+            '   - "date_column": exact date column name string or null\n'
+            '   - "time_grain": one of "day", "week", "month", "quarter", "year" (default "month", NEVER null)\n'
+            '   - "filters": array of {"column": str, "operator": "eq"|"neq"|"gt"|"gte"|"lt"|"lte"|"in"|"contains", "value": any} (use [] if none)\n'
+            '   - "sort_dir": "asc" or "desc"\n'
+            '   - "limit": integer 1..100 (default 10)\n'
+            '   - "chart_type": "none", "bar", "line", or "table"\n'
+            '   - "explanation": short string\n'
+            "2. ONLY reference column names present in the provided schema list. Never invent column names.\n"
+            "3. Never output Python code or sql_override.\n"
             f"Schema columns: {json.dumps(schema_desc)}\n"
             f"Follow-up context: {json.dumps(follow_up_context or {})}\n"
             f"Question: {question}\n"
@@ -450,15 +516,15 @@ class GeminiProvider(LLMProvider):
                 )
                 if not raw_text:
                     continue
-                payload = json.loads(raw_text)
-                payload.pop("sql_override", None)
+                payload = _normalize_plan_payload(json.loads(raw_text))
+                plan = QueryPlan.model_validate(payload)
                 _PREFERRED_ROUTE[self._cache_key()] = (method, target_model)
                 self.last_error_reason = None
                 self.last_http_status = 200
                 self.last_error_code = None
                 self.last_error_message = None
                 self.last_auth_method = method
-                return QueryPlan.model_validate(payload)
+                return plan
             except Exception as exc:
                 attempt = self._record_failure(exc, "generate_query_plan", method)
                 if attempt.reason == "model_not_found":

@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.main import create_app
 from app.models.assistant import QueryPlan
 from app.services.assistant.planner import clear_rate_limits
-from app.services.assistant.provider import _PREFERRED_ROUTE, GeminiProvider
+from app.services.assistant.provider import _PREFERRED_ROUTE, GeminiProvider, _normalize_plan_payload
 
 
 @pytest.fixture()
@@ -356,6 +356,31 @@ def test_gemini_status_accepts_aq_and_aiza_native_endpoint_and_never_logs_key(
 
     _PREFERRED_ROUTE.clear()
     get_settings.cache_clear()
+
+
+def test_normalize_plan_payload_handles_gemini_list_and_null_quirks() -> None:
+    """Gemini JSON quirks (list group_by, null time_grain/filters/limit) normalize cleanly into QueryPlan."""
+    norm = _normalize_plan_payload(
+        {
+            "intent": "groupby_aggregate",
+            "metric_column": "Sales",
+            "aggregation": "average",
+            "group_by": ["Category"],
+            "time_grain": None,
+            "filters": None,
+            "limit": None,
+            "chart_type": None,
+            "sql_override": "DROP TABLE active_table",
+        }
+    )
+    plan = QueryPlan.model_validate(norm)
+    assert plan.group_by == "Category"
+    assert plan.aggregation == "avg"
+    assert plan.time_grain == "month"
+    assert plan.filters == []
+    assert plan.limit == 10
+    assert plan.chart_type == "bar"
+    assert plan.sql_override is None
 
 
 def test_id_columns_skip_outliers_and_plain_outlier_wording(
