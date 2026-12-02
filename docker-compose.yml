@@ -10,7 +10,7 @@ services:
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       SESSION_SECRET: ${SESSION_SECRET:-change-me-in-production}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       COOKIE_SECURE: "false"
     volumes:
       - datalens_meta:/app/data

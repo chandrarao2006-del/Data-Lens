@@ -15,7 +15,12 @@ logger = logging.getLogger("datalens.gemini")
 
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL | re.IGNORECASE)
 _AUTH_METHODS: tuple[str, ...] = ("sdk_developer", "httpx_rest", "sdk_vertex_express")
-_PREFERRED_METHOD: dict[tuple[str, str], str] = {}
+_FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+)
+_PREFERRED_ROUTE: dict[tuple[str, str], tuple[str, str]] = {}
 
 
 class _GeminiRestError(Exception):
@@ -167,11 +172,19 @@ class GeminiProvider(LLMProvider):
         sig = hashlib.sha256(self.api_key.encode("utf-8")).hexdigest()[:16]
         return sig, self.model
 
-    def _ordered_methods(self) -> list[str]:
-        preferred = _PREFERRED_METHOD.get(self._cache_key())
-        if preferred and preferred in _AUTH_METHODS:
-            return [preferred, *[m for m in _AUTH_METHODS if m != preferred]]
-        return list(_AUTH_METHODS)
+    def _ordered_routes(self) -> list[tuple[str, str]]:
+        """Yield cached (method, model) first, then primary model + methods, then fallback models."""
+        routes: list[tuple[str, str]] = []
+        cached = _PREFERRED_ROUTE.get(self._cache_key())
+        if cached and cached[0] in _AUTH_METHODS:
+            routes.append(cached)
+        candidate_models = [self.model, *(m for m in _FALLBACK_MODELS if m != self.model)]
+        for mdl in candidate_models:
+            for method in _AUTH_METHODS:
+                pair = (method, mdl)
+                if pair not in routes:
+                    routes.append(pair)
+        return routes
 
     def _build_client(self) -> Any:
         from google import genai
@@ -200,8 +213,10 @@ class GeminiProvider(LLMProvider):
         json_mode: bool,
         temperature: float = 0.0,
         max_output_tokens: Optional[int] = None,
+        model_name: Optional[str] = None,
     ) -> str:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        target_model = model_name or self.model
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent"
         gen_cfg: dict[str, Any] = {"temperature": temperature}
         if json_mode:
             gen_cfg["responseMimeType"] = "application/json"
@@ -245,13 +260,16 @@ class GeminiProvider(LLMProvider):
         json_mode: bool,
         temperature: float = 0.0,
         max_output_tokens: Optional[int] = None,
+        model_name: Optional[str] = None,
     ) -> str:
+        target_model = model_name or self.model
         if method == "httpx_rest":
             return self._call_httpx_rest(
                 prompt,
                 json_mode=json_mode,
                 temperature=temperature,
                 max_output_tokens=max_output_tokens,
+                model_name=target_model,
             )
 
         client = self._build_vertex_client() if method == "sdk_vertex_express" else self._build_client()
@@ -262,7 +280,7 @@ class GeminiProvider(LLMProvider):
             cfg["max_output_tokens"] = max_output_tokens
 
         response = client.models.generate_content(
-            model=self.model,
+            model=target_model,
             contents=prompt,
             config=cfg,
         )
@@ -295,8 +313,26 @@ class GeminiProvider(LLMProvider):
             error_message=error_message,
         )
 
+    def _probe_model(self, model_name: str) -> tuple[Optional[str], list[AuthMethodAttempt]]:
+        attempts: list[AuthMethodAttempt] = []
+        for method in _AUTH_METHODS:
+            try:
+                self._call_via_method(
+                    method,
+                    "Reply with ok",
+                    json_mode=False,
+                    temperature=0.0,
+                    max_output_tokens=16,
+                    model_name=model_name,
+                )
+                attempts.append(AuthMethodAttempt(method=method, ok=True, reason="ok", http_status=200))
+                return method, attempts
+            except Exception as exc:
+                attempts.append(self._record_failure(exc, "status_probe", method))
+        return None, attempts
+
     def test_connection(self) -> AssistantStatusResponse:
-        """Try all 3 native Gemini auth/transport methods in order and stop on first success."""
+        """Try all 3 native Gemini auth/transport methods in order; fall back if configured model returns 404."""
         if not self.is_configured():
             return AssistantStatusResponse(
                 mode="basic",
@@ -311,45 +347,48 @@ class GeminiProvider(LLMProvider):
             )
 
         prefix = key_prefix_kind(self.api_key)
-        attempts: list[AuthMethodAttempt] = []
+        all_attempts: list[AuthMethodAttempt] = []
 
-        for method in _AUTH_METHODS:
-            try:
-                self._call_via_method(
-                    method,
-                    "Reply with ok",
-                    json_mode=False,
-                    temperature=0.0,
-                    max_output_tokens=1,
-                )
-                attempts.append(AuthMethodAttempt(method=method, ok=True, reason="ok", http_status=200))
-                _PREFERRED_METHOD[self._cache_key()] = method
-                self.last_error_reason = None
-                self.last_http_status = 200
-                self.last_error_code = None
-                self.last_error_message = None
-                self.last_auth_method = method
-                logger.info(
-                    "Gemini status_probe ok: method=%s key_prefix_kind=%s model=%s",
-                    method,
-                    prefix,
-                    self.model,
-                )
-                return AssistantStatusResponse(
-                    mode="ai",
-                    model=self.model,
-                    reason="ok",
-                    http_status=200,
-                    error_code=None,
-                    error_message=None,
-                    auth_method_tried=method,
-                    key_prefix_kind=prefix,
-                    attempts=attempts,
-                )
-            except Exception as exc:
-                attempts.append(self._record_failure(exc, "status_probe", method))
+        winning_method, primary_attempts = self._probe_model(self.model)
+        all_attempts.extend(primary_attempts)
+        working_model = self.model
 
-        primary_fail = next((a for a in attempts if a.http_status is not None), attempts[-1])
+        if winning_method is None and any(a.reason == "model_not_found" for a in primary_attempts):
+            for fb_model in _FALLBACK_MODELS:
+                if fb_model == self.model:
+                    continue
+                winning_method, fb_attempts = self._probe_model(fb_model)
+                all_attempts.extend(fb_attempts)
+                if winning_method is not None:
+                    working_model = fb_model
+                    break
+
+        if winning_method is not None:
+            _PREFERRED_ROUTE[self._cache_key()] = (winning_method, working_model)
+            self.last_error_reason = None
+            self.last_http_status = 200
+            self.last_error_code = None
+            self.last_error_message = None
+            self.last_auth_method = winning_method
+            logger.info(
+                "Gemini status_probe ok: method=%s key_prefix_kind=%s model=%s",
+                winning_method,
+                prefix,
+                working_model,
+            )
+            return AssistantStatusResponse(
+                mode="ai",
+                model=working_model,
+                reason="ok",
+                http_status=200,
+                error_code=None,
+                error_message=None,
+                auth_method_tried=winning_method,
+                key_prefix_kind=prefix,
+                attempts=all_attempts,
+            )
+
+        primary_fail = next((a for a in primary_attempts if a.http_status is not None), primary_attempts[-1])
         return AssistantStatusResponse(
             mode="basic",
             model=self.model,
@@ -357,9 +396,9 @@ class GeminiProvider(LLMProvider):
             http_status=primary_fail.http_status,
             error_code=primary_fail.error_code,
             error_message=primary_fail.error_message,
-            auth_method_tried=", ".join(a.method for a in attempts),
+            auth_method_tried=", ".join(dict.fromkeys(a.method for a in all_attempts)),
             key_prefix_kind=prefix,
-            attempts=attempts,
+            attempts=all_attempts,
         )
 
     def generate_query_plan(
@@ -393,16 +432,27 @@ class GeminiProvider(LLMProvider):
             f"Follow-up context: {json.dumps(follow_up_context or {})}\n"
             f"Question: {question}\n"
         )
-        for method in self._ordered_methods():
+        saw_model_not_found = False
+        for method, target_model in self._ordered_routes():
+            if target_model != self.model and not saw_model_not_found:
+                cached = _PREFERRED_ROUTE.get(self._cache_key())
+                if not cached or cached[1] != target_model:
+                    break
             try:
                 raw_text = _strip_json_fences(
-                    self._call_via_method(method, prompt, json_mode=True, temperature=0.0)
+                    self._call_via_method(
+                        method,
+                        prompt,
+                        json_mode=True,
+                        temperature=0.0,
+                        model_name=target_model,
+                    )
                 )
                 if not raw_text:
                     continue
                 payload = json.loads(raw_text)
                 payload.pop("sql_override", None)
-                _PREFERRED_METHOD[self._cache_key()] = method
+                _PREFERRED_ROUTE[self._cache_key()] = (method, target_model)
                 self.last_error_reason = None
                 self.last_http_status = 200
                 self.last_error_code = None
@@ -410,7 +460,9 @@ class GeminiProvider(LLMProvider):
                 self.last_auth_method = method
                 return QueryPlan.model_validate(payload)
             except Exception as exc:
-                self._record_failure(exc, "generate_query_plan", method)
+                attempt = self._record_failure(exc, "generate_query_plan", method)
+                if attempt.reason == "model_not_found":
+                    saw_model_not_found = True
         return None
 
     def narrate_result(
@@ -431,12 +483,25 @@ class GeminiProvider(LLMProvider):
             f"Calculation: {calculation_description}\n"
             f"Verified rows (first 10): {json.dumps(rows[:10], default=str)}\n"
         )
-        for method in self._ordered_methods():
+        saw_model_not_found = False
+        for method, target_model in self._ordered_routes():
+            if target_model != self.model and not saw_model_not_found:
+                cached = _PREFERRED_ROUTE.get(self._cache_key())
+                if not cached or cached[1] != target_model:
+                    break
             try:
-                text = self._call_via_method(method, prompt, json_mode=False, temperature=0.1)
+                text = self._call_via_method(
+                    method,
+                    prompt,
+                    json_mode=False,
+                    temperature=0.1,
+                    model_name=target_model,
+                )
                 if text:
-                    _PREFERRED_METHOD[self._cache_key()] = method
+                    _PREFERRED_ROUTE[self._cache_key()] = (method, target_model)
                     return text
             except Exception as exc:
-                self._record_failure(exc, "narrate_result", method)
+                attempt = self._record_failure(exc, "narrate_result", method)
+                if attempt.reason == "model_not_found":
+                    saw_model_not_found = True
         return None

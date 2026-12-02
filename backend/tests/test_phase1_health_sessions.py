@@ -28,7 +28,7 @@ def test_health_check(client: TestClient) -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["ai_mode"] == "builtin"
-    assert payload["gemini_model"] == "gemini-2.5-flash"
+    assert payload["gemini_model"] == "gemini-3.5-flash-lite"
     assert payload["duckdb_version"]
 
 

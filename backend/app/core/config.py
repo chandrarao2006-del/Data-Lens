@@ -38,7 +38,7 @@ class Settings(BaseSettings):
 
     # AI configuration (backend-only)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     ai_rate_limit_per_min: int = 30
 
     @property
@@ -70,7 +70,7 @@ class Settings(BaseSettings):
 
     @property
     def cleaned_gemini_model(self) -> str:
-        return self.gemini_model.strip().strip('"').strip("'").strip() or "gemini-2.5-flash"
+        return self.gemini_model.strip().strip('"').strip("'").strip() or "gemini-3.5-flash-lite"
 
     @property
     def ai_mode(self) -> Literal["gemini", "builtin"]:

@@ -29,7 +29,7 @@ services:
       - key: MAX_ZIP_FILES
         value: "50"
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: SESSION_SECRET
         sync: false
       - key: GEMINI_API_KEY

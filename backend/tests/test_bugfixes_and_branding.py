@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.main import create_app
 from app.models.assistant import QueryPlan
 from app.services.assistant.planner import clear_rate_limits
-from app.services.assistant.provider import GeminiProvider
+from app.services.assistant.provider import _PREFERRED_ROUTE, GeminiProvider
 
 
 @pytest.fixture()
@@ -234,6 +234,7 @@ def test_gemini_status_accepts_aq_and_aiza_native_endpoint_and_never_logs_key(
     monkeypatch.setenv("GEMINI_API_KEY", secret_aq)
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
     get_settings.cache_clear()
+    _PREFERRED_ROUTE.clear()
 
     from google import genai
     from google.genai import errors
@@ -317,7 +318,7 @@ def test_gemini_status_accepts_aq_and_aiza_native_endpoint_and_never_logs_key(
                 assert body["error_code"]
                 assert body["error_message"]
                 assert secret_aq not in r.text
-                assert len(body["attempts"]) == 3
+                assert len(body["attempts"]) >= 3
 
         assert secret_aq not in caplog.text
         assert any("http_status=401" in rec.message for rec in caplog.records)
@@ -325,6 +326,35 @@ def test_gemini_status_accepts_aq_and_aiza_native_endpoint_and_never_logs_key(
         assert any("http_status=429" in rec.message for rec in caplog.records)
         assert any("reason=timeout" in rec.message for rec in caplog.records)
 
+        # 3. Legacy model returns 404 -> automatically falls back to gemini-3.5-flash-lite
+        def _fallback_gen(**kw: object) -> object:
+            if kw.get("model") == "gemini-2.5-flash":
+                raise errors.APIError(
+                    404,
+                    {"error": {"status": "NOT_FOUND", "message": "Deprecated. Use gemini-3.5-flash-lite."}},
+                )
+            return type("Resp", (), {"text": "ok"})()
+
+        fb_client = type("FbClient", (), {"models": type("FbModels", (), {"generate_content": staticmethod(_fallback_gen)})()})()
+        _PREFERRED_ROUTE.clear()
+        with (
+            patch.object(GeminiProvider, "_build_client", return_value=fb_client),
+            patch.object(
+                GeminiProvider,
+                "_call_httpx_rest",
+                side_effect=errors.APIError(404, {"error": {"status": "NOT_FOUND", "message": "Deprecated"}}),
+            ),
+            patch.object(GeminiProvider, "_build_vertex_client", return_value=bad_client),
+        ):
+            r_fb = client.get("/api/v1/assistant/status")
+            assert r_fb.status_code == 200
+            fb_body = r_fb.json()
+            assert fb_body["mode"] == "ai"
+            assert fb_body["model"] == "gemini-3.5-flash-lite"
+            assert fb_body["auth_method_tried"] == "sdk_developer"
+            assert fb_body["reason"] == "ok"
+
+    _PREFERRED_ROUTE.clear()
     get_settings.cache_clear()
 
 
