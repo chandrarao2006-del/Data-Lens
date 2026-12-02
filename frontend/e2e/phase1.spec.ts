@@ -43,6 +43,14 @@ test.describe("Phase 1: Landing Page & App Shell", () => {
     await expect(page.getByText(/Basic mode|AI Mode/)).toBeVisible({
       timeout: 10000,
     });
+    const whyBtn = page.getByRole("button", { name: "Why is AI in Basic mode?" });
+    if (await whyBtn.isVisible()) {
+      await whyBtn.click();
+      await expect(page.getByText("Why Basic mode is active")).toBeVisible();
+      await page.getByRole("button", { name: "Technical details" }).click();
+      await expect(page.getByText(/key_prefix_kind:/)).toBeVisible();
+      await page.getByRole("button", { name: "Close AI status details" }).click();
+    }
     await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 10000,
     });

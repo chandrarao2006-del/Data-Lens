@@ -120,7 +120,13 @@ def ask_data_lens(session_id: str, table_id: str, req: AskRequest) -> AskRespons
             # Graceful operational fallback if Gemini API call failed/unavailable
             mode = "builtin"
             ai_label = "Built-in mode"
-            fallback_notice = "Could not reach Gemini AI right now, so we switched to built-in mode."
+            if provider.last_http_status or provider.last_error_code:
+                err_tag = f"error {provider.last_http_status}" if provider.last_http_status else (provider.last_error_code or provider.last_error_reason)
+                fallback_notice = (
+                    f"Could not reach Gemini AI right now ({err_tag}), so we switched to Basic mode."
+                )
+            else:
+                fallback_notice = "Could not reach Gemini AI right now, so we switched to Basic mode."
 
     if plan is None:
         plan = build_rule_based_query_plan(req.question, profile, follow_ctx)

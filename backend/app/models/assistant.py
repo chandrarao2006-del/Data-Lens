@@ -58,10 +58,25 @@ class SuggestionsResponse(BaseModel):
     suggestions: list[SuggestedQuestion]
 
 
+class AuthMethodAttempt(BaseModel):
+    method: str
+    ok: bool
+    reason: str
+    http_status: Optional[int] = None
+    error_code: Optional[str] = None
+    error_message: Optional[str] = None
+
+
 class AssistantStatusResponse(BaseModel):
     mode: Literal["ai", "basic"]
     model: str
     reason: str
+    http_status: Optional[int] = None
+    error_code: Optional[str] = None
+    error_message: Optional[str] = None
+    auth_method_tried: Optional[str] = None
+    key_prefix_kind: Literal["AQ.", "AIza", "other"] = "other"
+    attempts: list[AuthMethodAttempt] = Field(default_factory=list)
 
 
 class AskResponse(BaseModel):

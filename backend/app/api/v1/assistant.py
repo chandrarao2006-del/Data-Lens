@@ -17,11 +17,10 @@ router = APIRouter(prefix="/sessions/{session_id}/tables/{table_id}/assistant", 
 
 @status_router.get("/status", response_model=AssistantStatusResponse)
 def assistant_status() -> AssistantStatusResponse:
-    """Verify live Gemini connectivity via one tiny test call; never expose the API key."""
+    """Verify live Gemini connectivity via 3 native probes; never expose the API key."""
     settings = get_settings()
     provider = GeminiProvider(settings)
-    mode, model, reason = provider.test_connection()
-    return AssistantStatusResponse(mode=mode, model=model, reason=reason)
+    return provider.test_connection()
 
 
 @router.get("/suggestions", response_model=SuggestionsResponse)

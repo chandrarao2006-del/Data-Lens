@@ -244,54 +244,86 @@ def test_gemini_status_accepts_aq_and_aiza_native_endpoint_and_never_logs_key(
 
     app = create_app()
     with TestClient(app) as client:
-        # 1. Success with AQ. key
-        with patch.object(
-            GeminiProvider,
-            "_build_client",
-            return_value=type(
-                "MockClient",
-                (),
-                {
-                    "models": type(
-                        "MockModels",
-                        (),
-                        {"generate_content": staticmethod(lambda **_kw: type("Resp", (), {"text": "ok"})())},
-                    )()
-                },
-            )(),
+        # 1. Method (a) fails 401, Method (b) fails 401, Method (c) Vertex Express succeeds!
+        ok_client = type(
+            "MockClient",
+            (),
+            {
+                "models": type(
+                    "MockModels",
+                    (),
+                    {"generate_content": staticmethod(lambda **_kw: type("Resp", (), {"text": "ok"})())},
+                )()
+            },
+        )()
+
+        def _raise_401(**_kw: object) -> None:
+            raise errors.APIError(
+                401,
+                {"error": {"status": "UNAUTHENTICATED", "message": f"Invalid key {secret_aq} for Developer API"}},
+            )
+
+        bad_client = type("BadClient", (), {"models": type("BadModels", (), {"generate_content": staticmethod(_raise_401)})()})()
+
+        with (
+            patch.object(GeminiProvider, "_build_client", return_value=bad_client),
+            patch.object(
+                GeminiProvider,
+                "_call_httpx_rest",
+                side_effect=_raise_401,
+            ),
+            patch.object(GeminiProvider, "_build_vertex_client", return_value=ok_client),
         ):
             res_ok = client.get("/api/v1/assistant/status")
             assert res_ok.status_code == 200
-            assert res_ok.json() == {"mode": "ai", "model": "gemini-2.5-flash", "reason": "ok"}
+            body_ok = res_ok.json()
+            assert body_ok["mode"] == "ai"
+            assert body_ok["model"] == "gemini-2.5-flash"
+            assert body_ok["reason"] == "ok"
+            assert body_ok["auth_method_tried"] == "sdk_vertex_express"
+            assert body_ok["key_prefix_kind"] == "AQ."
+            assert len(body_ok["attempts"]) == 3
+            assert body_ok["attempts"][0]["ok"] is False
+            assert body_ok["attempts"][1]["ok"] is False
+            assert body_ok["attempts"][2]["ok"] is True
             assert secret_aq not in res_ok.text
 
-        # 2. Failure cases mapped to safe reason codes + logged without leaking key
+        # 2. All 3 methods fail -> returns real sanitized http_status, error_code, error_message, key_prefix_kind
         caplog.clear()
         cases = [
-            (errors.APIError(401, {"error": {"status": "UNAUTHENTICATED", "message": "Invalid key"}}), "invalid_key"),
-            (errors.APIError(404, {"error": {"status": "NOT_FOUND", "message": "Model not found"}}), "model_not_found"),
-            (errors.APIError(429, {"error": {"status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded"}}), "quota"),
-            (TimeoutError("Request timed out"), "timeout"),
+            (errors.APIError(401, {"error": {"status": "UNAUTHENTICATED", "message": f"Bad key {secret_aq}"}}), "invalid_key", 401),
+            (errors.APIError(404, {"error": {"status": "NOT_FOUND", "message": "Model not found"}}), "model_not_found", 404),
+            (errors.APIError(429, {"error": {"status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded"}}), "quota", 429),
+            (TimeoutError("Request timed out"), "timeout", None),
         ]
-        for exc, expected_reason in cases:
+        for exc, expected_reason, expected_status in cases:
             def _raise(error: Exception = exc, **_kw: object) -> None:
                 raise error
 
             mock_client = type("MockClient", (), {"models": type("MockModels", (), {"generate_content": staticmethod(_raise)})()})()
-            with patch.object(GeminiProvider, "_build_client", return_value=mock_client):
+            with (
+                patch.object(GeminiProvider, "_build_client", return_value=mock_client),
+                patch.object(GeminiProvider, "_call_httpx_rest", side_effect=exc),
+                patch.object(GeminiProvider, "_build_vertex_client", return_value=mock_client),
+            ):
                 r = client.get("/api/v1/assistant/status")
                 assert r.status_code == 200
                 body = r.json()
                 assert body["mode"] == "basic"
                 assert body["model"] == "gemini-2.5-flash"
                 assert body["reason"] == expected_reason
+                assert body["http_status"] == expected_status
+                assert body["key_prefix_kind"] == "AQ."
+                assert body["error_code"]
+                assert body["error_message"]
                 assert secret_aq not in r.text
+                assert len(body["attempts"]) == 3
 
         assert secret_aq not in caplog.text
         assert any("http_status=401" in rec.message for rec in caplog.records)
         assert any("http_status=404" in rec.message for rec in caplog.records)
         assert any("http_status=429" in rec.message for rec in caplog.records)
-        assert any("error_type=TimeoutError" in rec.message for rec in caplog.records)
+        assert any("reason=timeout" in rec.message for rec in caplog.records)
 
     get_settings.cache_clear()
 

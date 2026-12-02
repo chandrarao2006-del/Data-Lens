@@ -40,8 +40,7 @@ import { DESIGN_TOKENS } from "@/lib/tokens";
 import { useSessionStore } from "@/store/sessionStore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { HelpTip } from "@/components/ui/HelpTip";
-import { describeAssistantReason } from "@/components/layout/Topbar";
+import { AssistantStatusBadge } from "@/components/assistant/AssistantStatusBadge";
 import {
   Card,
   CardContent,
@@ -162,14 +161,13 @@ export default function AssistantPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
-            <Badge variant={assistantStatus?.mode === "ai" ? "primary" : "secondary"}>
-              <Sparkles className="h-3 w-3" />
-              {assistantStatus?.mode === "ai" ? "AI Mode" : "Basic mode"}
-            </Badge>
-            {assistantStatus && assistantStatus.mode !== "ai" && (
-              <HelpTip
-                text={describeAssistantReason(assistantStatus.reason, assistantStatus.model)}
-              />
+            {assistantStatus ? (
+              <AssistantStatusBadge status={assistantStatus} />
+            ) : (
+              <Badge variant="secondary">
+                <Sparkles className="h-3 w-3" />
+                Basic mode
+              </Badge>
             )}
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Ask Questions</h1>

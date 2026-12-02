@@ -3,35 +3,12 @@
 import * as React from "react";
 import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
-import { Cpu, Moon, Search, ShieldCheck, Sparkles, Sun } from "lucide-react";
+import { Moon, Search, ShieldCheck, Sun } from "lucide-react";
 import { getAssistantStatus, getHealth } from "@/lib/api";
 import { useSessionStore } from "@/store/sessionStore";
+import { AssistantStatusBadge } from "@/components/assistant/AssistantStatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { HelpTip } from "@/components/ui/HelpTip";
-
-export function describeAssistantReason(reason: string, model?: string): string {
-  switch (reason) {
-    case "ok":
-      return `Connected to Gemini AI (${model ?? "default model"}).`;
-    case "no_key":
-      return "Using built-in rules because no Gemini API key is saved on the server yet.";
-    case "invalid_key":
-      return "Using built-in rules because the Gemini API key was rejected by Google (check that the key is valid and active).";
-    case "model_not_found":
-      return `Using built-in rules because the configured Gemini model (${model ?? "unknown"}) was not found or is not available for this key.`;
-    case "quota":
-      return "Using built-in rules right now because the Gemini account hit its usage limit. Try again shortly.";
-    case "timeout":
-      return "Using built-in rules because Gemini took too long to reply. Try again shortly.";
-    case "bad_request":
-      return "Using built-in rules because the AI request settings were rejected by Gemini.";
-    case "unreachable":
-      return "Using built-in rules because the server could not reach Gemini over the network.";
-    default:
-      return "Using built-in rules right now because Gemini could not be reached.";
-  }
-}
 
 export function Topbar() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -85,24 +62,7 @@ export function Topbar() {
         {isError ? (
           <Badge variant="destructive">Offline</Badge>
         ) : assistantStatus ? (
-          <div className="flex items-center gap-1">
-            <Badge variant={assistantStatus.mode === "ai" ? "primary" : "secondary"}>
-              {assistantStatus.mode === "ai" ? (
-                <>
-                  <Sparkles className="h-3 w-3" />
-                  AI Mode
-                </>
-              ) : (
-                <>
-                  <Cpu className="h-3 w-3" />
-                  Basic mode
-                </>
-              )}
-            </Badge>
-            {assistantStatus.mode !== "ai" && (
-              <HelpTip text={describeAssistantReason(assistantStatus.reason, assistantStatus.model)} />
-            )}
-          </div>
+          <AssistantStatusBadge status={assistantStatus} />
         ) : health ? (
           <Badge variant="outline">Checking AI...</Badge>
         ) : (

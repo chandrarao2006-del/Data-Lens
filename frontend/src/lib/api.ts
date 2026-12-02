@@ -591,10 +591,25 @@ export interface SuggestionsResponse {
   suggestions: SuggestedQuestion[];
 }
 
+export interface AuthMethodAttempt {
+  method: string;
+  ok: boolean;
+  reason: string;
+  http_status?: number | null;
+  error_code?: string | null;
+  error_message?: string | null;
+}
+
 export interface AssistantStatusResponse {
   mode: "ai" | "basic";
   model: string;
   reason: string;
+  http_status?: number | null;
+  error_code?: string | null;
+  error_message?: string | null;
+  auth_method_tried?: string | null;
+  key_prefix_kind: "AQ." | "AIza" | "other";
+  attempts?: AuthMethodAttempt[];
 }
 
 export interface AskResponse {
