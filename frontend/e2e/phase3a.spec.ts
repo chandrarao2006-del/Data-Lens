@@ -11,7 +11,7 @@ test.describe("Phase 3a: Profile & Capability Screenshots (Retail, HR, Messy)", 
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -29,15 +29,15 @@ test.describe("Phase 3a: Profile & Capability Screenshots (Retail, HR, Messy)", 
       buffer: Buffer.from(retailRows, "utf-8"),
     });
 
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "Inspect Profile & Quality" }).click();
+    await page.getByRole("link", { name: "Understand Data" }).first().click();
     await expect(page).toHaveURL(/\/app\/explorer$/);
-    await expect(page.getByText(/Sales & E-commerce \(\d+%\)/)).toBeVisible({
+    await expect(page.getByText("Looks like: Sales & E-commerce")).toBeVisible({
       timeout: 15000,
     });
     await expect(
@@ -62,7 +62,7 @@ test.describe("Phase 3a: Profile & Capability Screenshots (Retail, HR, Messy)", 
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -81,20 +81,20 @@ test.describe("Phase 3a: Profile & Capability Screenshots (Retail, HR, Messy)", 
       buffer: Buffer.from(hrCsv, "utf-8"),
     });
 
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "Inspect Profile & Quality" }).click();
+    await page.getByRole("link", { name: "Understand Data" }).first().click();
     await expect(page).toHaveURL(/\/app\/explorer$/);
 
     await expect(
       page.getByRole("heading", { name: "What can Data Lens do with this file?" })
     ).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText(/HR & Workforce \(\d+%\)/)).toBeVisible();
-    await expect(page.getByText("Data Quality Score", { exact: true })).toBeVisible();
+    await expect(page.getByText("Looks like: HR & Workforce")).toBeVisible();
+    await expect(page.getByText("How clean is your data?", { exact: true })).toBeVisible();
     await expect(page.getByText("Workforce & Attrition Analytics")).toBeVisible();
 
     await expect(
@@ -129,7 +129,7 @@ test.describe("Phase 3a: Profile & Capability Screenshots (Retail, HR, Messy)", 
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -149,21 +149,21 @@ test.describe("Phase 3a: Profile & Capability Screenshots (Retail, HR, Messy)", 
       buffer: Buffer.from(messyCsv, "utf-8"),
     });
 
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
     await expect(
       page.getByText("Ambiguous date format detected in event_date")
     ).toBeVisible({ timeout: 15000 });
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "Inspect Profile & Quality" }).click();
+    await page.getByRole("link", { name: "Understand Data" }).first().click();
     await expect(page).toHaveURL(/\/app\/explorer$/);
     await expect(
       page.getByRole("heading", { name: "What can Data Lens do with this file?" })
     ).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText("Data Quality Score", { exact: true })).toBeVisible();
+    await expect(page.getByText("How clean is your data?", { exact: true })).toBeVisible();
     await expect(
       page.getByText("Source file required automatic blank or duplicate header repair.")
     ).toBeVisible();

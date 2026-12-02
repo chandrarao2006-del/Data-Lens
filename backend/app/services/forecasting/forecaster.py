@@ -388,6 +388,13 @@ def run_forecast(
     champion_name = model_metrics[0].model_name
     model_metrics[0].is_champion = True
 
+    trend_note: Optional[str] = None
+    if len(model_metrics) >= 2:
+        best_rmse = model_metrics[0].rmse
+        second_rmse = model_metrics[1].rmse
+        if abs(second_rmse - best_rmse) <= 0.01 * max(best_rmse, 1e-9):
+            trend_note = "We did not find a clear trend, so the prediction is almost flat."
+
     # Holdout predictions for visualization overlay (fit strictly on train[:split_idx])
     holdout_preds, holdout_low, holdout_high = fit_and_predict_model(
         values[:split_idx],
@@ -468,6 +475,7 @@ def run_forecast(
             "accuracy metrics measured exclusively on withheld future observations."
         ),
         champion_model=champion_name,
+        trend_note=trend_note,
         model_metrics=model_metrics,
         skipped_models=skipped_models,
         series=series,

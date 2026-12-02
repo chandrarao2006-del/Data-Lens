@@ -11,7 +11,7 @@ test.describe("Phase 4b: Data Explorer Grid, Pivot Builder, Custom Charts & Expo
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -29,18 +29,18 @@ test.describe("Phase 4b: Data Explorer Grid, Pivot Builder, Custom Charts & Expo
       mimeType: "text/csv",
       buffer: Buffer.from(csvText, "utf-8"),
     });
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "Inspect Profile & Quality" }).click();
+    await page.getByRole("link", { name: "Understand Data" }).first().click();
     await expect(page).toHaveURL(/\/app\/explorer$/);
 
-    // 1. Browse & Filter Grid
-    await page.getByRole("button", { name: "Browse & Filter Grid" }).click();
-    await expect(page.getByText("Interactive Data Grid")).toBeVisible({
+    // 1. View Rows Grid
+    await page.getByRole("button", { name: "View Rows" }).click();
+    await expect(page.getByText("Data Table")).toBeVisible({
       timeout: 10000,
     });
     await expect(page.getByText("5 matched row(s)")).toBeVisible();
@@ -49,9 +49,9 @@ test.describe("Phase 4b: Data Explorer Grid, Pivot Builder, Custom Charts & Expo
       timeout: 10000,
     });
 
-    // 2. Pivot & Group-By
-    await page.getByRole("button", { name: "Pivot & Group-By" }).click();
-    await expect(page.getByText("Group-By & Pivot Table Builder")).toBeVisible();
+    // 2. Summary Table (Pivot)
+    await page.getByRole("button", { name: "Summary Table" }).click();
+    await expect(page.getByText("Summary Table Builder")).toBeVisible();
     await page.locator("#pivot-row-dim").selectOption("Category");
     await page.locator("#pivot-col-dim").selectOption("Region");
     await page.locator("#pivot-agg").selectOption("sum");
@@ -64,11 +64,11 @@ test.describe("Phase 4b: Data Explorer Grid, Pivot Builder, Custom Charts & Expo
       fullPage: true,
     });
 
-    // 3. Custom Chart Builder + Correlations + PNG/CSV controls
-    await page.getByRole("button", { name: "Custom Chart Builder" }).click();
-    await expect(page.getByText("Custom Chart Builder").nth(1)).toBeVisible();
+    // 3. Build a Chart + Correlations + PNG/CSV controls
+    await page.getByRole("button", { name: "Build a Chart" }).click();
+    await expect(page.getByText("Custom Chart Builder")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Pearson Correlation Matrix" })
+      page.getByRole("heading", { name: "What moves together" })
     ).toBeVisible({
       timeout: 10000,
     });

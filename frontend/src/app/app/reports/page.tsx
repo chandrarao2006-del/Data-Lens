@@ -92,7 +92,7 @@ export default function ReportsPage() {
         forecast_horizon: 6,
       });
       triggerDownload(blob, `${profile?.display_name ?? "datalens"}_report.pdf`);
-      setStatusMessage("Executive PDF report downloaded.");
+      setStatusMessage("Your PDF report is downloaded.");
     } finally {
       setDownloadingPdf(false);
     }
@@ -105,7 +105,7 @@ export default function ReportsPage() {
     try {
       const blob = await downloadSanitizedCsv(sessionId, effectiveTableId, {});
       triggerDownload(blob, `${profile?.display_name ?? "datalens"}_export.csv`);
-      setStatusMessage("Formula-safe CSV dataset downloaded.");
+      setStatusMessage("Your clean spreadsheet file is downloaded.");
     } finally {
       setDownloadingCsv(false);
     }
@@ -116,18 +116,18 @@ export default function ReportsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-indigo-400" />
-            Executive Reports &amp; Exports
+            <FileText className="h-5 w-5 text-accent-text" />
+            Reports
           </CardTitle>
           <CardDescription>
-            Upload a dataset to generate a multi-section ReportLab PDF report or sanitized CSV export.
+            Add a file first so we can build a report you can save and share.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Link href="/app/upload">
             <Button type="button">
               <FileUp className="h-4 w-4" />
-              Upload Dataset
+              Add your file
             </Button>
           </Link>
         </CardContent>
@@ -139,27 +139,23 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="primary">ReportLab PDF Engine</Badge>
-            <Badge variant="secondary">OWASP Formula-Safe CSV</Badge>
-          </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight">Reports &amp; Exports</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Export an audit-backed executive PDF covering quality score, KPIs, insights, and forecasts, or download the formula-safe active table CSV.
+          <h1 className="font-display text-2xl font-bold tracking-tight">Reports</h1>
+          <p className="mt-1 text-base text-muted-foreground">
+            Download a clean PDF summary of your findings or save your tidied data as a spreadsheet.
           </p>
         </div>
 
         {tables.length > 0 && (
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5">
+          <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5">
             <Database className="h-4 w-4 text-muted-foreground" />
             <select
-              aria-label="Select active table"
+              aria-label="Choose a file"
               value={effectiveTableId ?? ""}
               onChange={(e) => setActiveTableId(e.target.value)}
-              className="bg-transparent text-sm font-medium focus:outline-none"
+              className="bg-transparent text-sm font-semibold focus:outline-none"
             >
               {tables.map((t) => (
-                <option key={t.table_id} value={t.table_id} className="bg-background">
+                <option key={t.table_id} value={t.table_id} className="bg-card">
                   {t.display_name} ({t.row_count.toLocaleString()} rows)
                 </option>
               ))}
@@ -168,33 +164,32 @@ export default function ReportsPage() {
         )}
       </div>
 
-      {/* Export Controls */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Configure &amp; Export</CardTitle>
+          <CardTitle className="text-base">What to include in your report</CardTitle>
           <CardDescription>
-            All exported metrics reflect verified DuckDB &amp; Python computations on your active table.
+            Every number inside your download comes directly from your file.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-6 text-sm">
-            <label className="flex items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={includeInsights}
                 onChange={(e) => setIncludeInsights(e.target.checked)}
-                className="h-4 w-4 accent-indigo-500"
+                className="h-4 w-4 accent-[#E8742A]"
               />
-              Include Smart Insights &amp; Actions
+              Include key findings &amp; tips
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={includeForecast}
                 onChange={(e) => setIncludeForecast(e.target.checked)}
-                className="h-4 w-4 accent-indigo-500"
+                className="h-4 w-4 accent-[#E8742A]"
               />
-              Include Statistical Forecast Summary (when eligible)
+              Include future prediction (if dates exist)
             </label>
           </div>
 
@@ -205,7 +200,7 @@ export default function ReportsPage() {
               ) : (
                 <Download className="h-4 w-4" />
               )}
-              Download Executive PDF Report
+              Download PDF Report
             </Button>
             <Button
               type="button"
@@ -218,12 +213,12 @@ export default function ReportsPage() {
               ) : (
                 <FileSpreadsheet className="h-4 w-4" />
               )}
-              Download Sanitized CSV
+              Download Clean Spreadsheet (CSV)
             </Button>
           </div>
 
           {statusMessage && (
-            <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
               <CheckCircle2 className="h-4 w-4" />
               {statusMessage}
             </p>
@@ -231,15 +226,16 @@ export default function ReportsPage() {
         </CardContent>
       </Card>
 
-      {/* Live Preview Summary */}
       {profile && (
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardTitle className="text-base">Report Preview: {profile.display_name}</CardTitle>
+                <CardTitle className="text-base">
+                  Report Preview: {profile.display_name}
+                </CardTitle>
                 <CardDescription>
-                  Domain: {profile.domain.label} &middot; {profile.row_count.toLocaleString()} rows &middot;{" "}
+                  {profile.domain.label} &middot; {profile.row_count.toLocaleString()} rows &middot;{" "}
                   {profile.column_count} columns
                 </CardDescription>
               </div>
@@ -247,24 +243,24 @@ export default function ReportsPage() {
             </div>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-lg border border-border/70 p-3">
-              <p className="text-xs text-muted-foreground">Data Quality Score</p>
-              <p className="mt-1 text-xl font-bold">
+            <div className="rounded-xl border border-border bg-background p-4">
+              <p className="text-xs font-semibold text-muted-foreground">How clean is your data?</p>
+              <p className="mt-1 font-display text-2xl font-bold">
                 {profile.quality.overall_score.toFixed(1)} / 100
               </p>
               <p className="text-xs text-muted-foreground">{profile.quality.grade}</p>
             </div>
-            <div className="rounded-lg border border-border/70 p-3">
-              <p className="text-xs text-muted-foreground">Adaptive KPIs Included</p>
-              <p className="mt-1 text-xl font-bold">{overview?.kpis.length ?? 0}</p>
-              <p className="text-xs text-muted-foreground">Column-label &amp; role matched</p>
+            <div className="rounded-xl border border-border bg-background p-4">
+              <p className="text-xs font-semibold text-muted-foreground">Key numbers</p>
+              <p className="mt-1 font-display text-2xl font-bold">{overview?.kpis.length ?? 0}</p>
+              <p className="text-xs text-muted-foreground">Included automatically</p>
             </div>
-            <div className="rounded-lg border border-border/70 p-3">
-              <p className="text-xs text-muted-foreground">Smart Insights Included</p>
-              <p className="mt-1 text-xl font-bold">
-                {includeInsights ? insights?.insights.length ?? 0 : "Excluded"}
+            <div className="rounded-xl border border-border bg-background p-4">
+              <p className="text-xs font-semibold text-muted-foreground">Findings included</p>
+              <p className="mt-1 font-display text-2xl font-bold">
+                {includeInsights ? insights?.insights.length ?? 0 : "None"}
               </p>
-              <p className="text-xs text-muted-foreground">Role-gated evidence cards</p>
+              <p className="text-xs text-muted-foreground">Plain-language highlights</p>
             </div>
           </CardContent>
         </Card>

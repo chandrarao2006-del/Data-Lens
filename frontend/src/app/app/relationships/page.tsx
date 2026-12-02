@@ -7,6 +7,8 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Database,
   FileUp,
   GitBranch,
@@ -30,6 +32,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { HelpTip } from "@/components/ui/HelpTip";
 
 export default function RelationshipsPage() {
   const queryClient = useQueryClient();
@@ -45,7 +48,7 @@ export default function RelationshipsPage() {
   const { data: relData, isLoading } = useQuery({
     queryKey: ["session-relationships", sessionId, tables.length],
     queryFn: () => getRelationships(sessionId!),
-    enabled: Boolean(sessionId && tables.length >= 1),
+    enabled: Boolean(sessionId && tables.length >= 2),
   });
 
   const [leftTableId, setLeftTableId] = React.useState("");
@@ -58,25 +61,52 @@ export default function RelationshipsPage() {
   const [isJoining, setIsJoining] = React.useState(false);
   const [joinError, setJoinError] = React.useState<string | null>(null);
   const [joinResult, setJoinResult] = React.useState<JoinExecuteResponse | null>(null);
+  const [showTech, setShowTech] = React.useState(false);
 
   React.useEffect(() => {
-    if (!relData) return;
-    if (relData.relationships.length > 0 && !leftTableId) {
+    if (tables.length < 2) return;
+    if (relData && relData.relationships.length > 0 && !leftTableId) {
       const top = relData.relationships[0];
-      setLeftTableId(top.left_table_id);
-      setRightTableId(top.right_table_id);
-      setLeftKey(top.left_key);
-      setRightKey(top.right_key);
-      setPreAgg(top.recommended_pre_aggregate);
-    } else if (tables.length >= 2 && !leftTableId) {
-      setLeftTableId(tables[0].table_id);
-      setRightTableId(tables[1].table_id);
-      setLeftKey(tables[0].columns[0]?.name ?? "");
-      setRightKey(tables[1].columns[0]?.name ?? "");
+      if (top.left_table_id !== top.right_table_id) {
+        setLeftTableId(top.left_table_id);
+        setRightTableId(top.right_table_id);
+        setLeftKey(top.left_key);
+        setRightKey(top.right_key);
+        setPreAgg(top.recommended_pre_aggregate);
+        return;
+      }
     }
-  }, [relData, tables, leftTableId]);
+    if (!leftTableId || !rightTableId || leftTableId === rightTableId) {
+      const first = tables[0];
+      const second = tables.find((t) => t.table_id !== first.table_id) ?? tables[1];
+      setLeftTableId(first.table_id);
+      setRightTableId(second.table_id);
+      setLeftKey(first.columns[0]?.name ?? "");
+      setRightKey(second.columns[0]?.name ?? "");
+    }
+  }, [relData, tables, leftTableId, rightTableId]);
+
+  const handleLeftTableChange = (nextLeftId: string) => {
+    setLeftTableId(nextLeftId);
+    const leftT = tables.find((t) => t.table_id === nextLeftId);
+    setLeftKey(leftT?.columns[0]?.name ?? "");
+    if (rightTableId === nextLeftId) {
+      const alt = tables.find((t) => t.table_id !== nextLeftId);
+      if (alt) {
+        setRightTableId(alt.table_id);
+        setRightKey(alt.columns[0]?.name ?? "");
+      }
+    }
+  };
+
+  const handleRightTableChange = (nextRightId: string) => {
+    setRightTableId(nextRightId);
+    const rightT = tables.find((t) => t.table_id === nextRightId);
+    setRightKey(rightT?.columns[0]?.name ?? "");
+  };
 
   const selectCandidate = (cand: RelationshipCandidate) => {
+    if (cand.left_table_id === cand.right_table_id) return;
     setLeftTableId(cand.left_table_id);
     setRightTableId(cand.right_table_id);
     setLeftKey(cand.left_key);
@@ -88,6 +118,10 @@ export default function RelationshipsPage() {
 
   const handleExecuteJoin = async () => {
     if (!sessionId || !leftTableId || !rightTableId || !leftKey || !rightKey) return;
+    if (leftTableId === rightTableId) {
+      setJoinError("Pick two different tables so we can connect them.");
+      return;
+    }
     setIsJoining(true);
     setJoinError(null);
     try {
@@ -107,42 +141,48 @@ export default function RelationshipsPage() {
         queryClient.invalidateQueries({ queryKey: ["session-relationships", sessionId] }),
       ]);
     } catch (err) {
-      setJoinError(err instanceof Error ? err.message : "Join execution failed.");
+      setJoinError(
+        err instanceof Error ? err.message : "Could not combine those two tables."
+      );
     } finally {
       setIsJoining(false);
     }
   };
 
   const leftCols = tables.find((t) => t.table_id === leftTableId)?.columns ?? [];
+  const rightTableOptions = tables.filter((t) => t.table_id !== leftTableId);
   const rightCols = tables.find((t) => t.table_id === rightTableId)?.columns ?? [];
 
   if (tables.length < 2) {
     return (
       <div className="mx-auto max-w-4xl space-y-6">
-        <Badge variant="outline">Relational Engine</Badge>
-        <h1 className="text-2xl font-semibold tracking-tight">Multi-Table Relationships</h1>
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight">Connect Tables</h1>
+          <p className="mt-1 text-base text-muted-foreground">
+            Link two files together using matching columns like order ID or customer ID.
+          </p>
+        </div>
+
         <Card className="border-dashed">
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-accent-text">
                 <Database className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle>Upload 2 or more tables to detect relationships</CardTitle>
+                <CardTitle>Add a second table to see how tables connect.</CardTitle>
                 <CardDescription>
-                  Requires at least 2 tables in the active session (for example, orders +
-                  payments or employees + departments).
+                  Upload one more file (or try the Olist multi-file sample) so we can link them together.
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            <Link
-              href="/app/upload"
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              <FileUp className="h-4 w-4" />
-              Upload Additional Table
+            <Link href="/app/upload">
+              <Button type="button">
+                <FileUp className="h-4 w-4" />
+                Add your file
+              </Button>
             </Link>
           </CardContent>
         </Card>
@@ -153,125 +193,100 @@ export default function RelationshipsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <Badge variant="outline" className="mb-2">
-          Exact DuckDB Relational Engine
-        </Badge>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Multi-Table Relationships &amp; Safe Joins
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Every candidate key, grain, and cardinality (1:1 / 1:N / N:M) is confirmed with
-          exact DuckDB queries before joining, with post-join measure conservation checks.
+        <h1 className="font-display text-2xl font-bold tracking-tight">Connect Tables</h1>
+        <p className="mt-1 text-base text-muted-foreground">
+          Link matching columns across your files while keeping your totals accurate.
         </p>
       </div>
 
       {isLoading || !relData ? (
         <Card>
           <CardContent className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Running exact DuckDB key &amp; grain checks...
+            <Loader2 className="h-4 w-4 animate-spin text-accent-text" />
+            Checking how your tables line up...
           </CardContent>
         </Card>
       ) : (
         <>
-          {/* Grain Overview Diagram Cards */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <GitBranch className="h-4 w-4 text-primary" />
-                Detected Table Grains &amp; Confirmed Key Relationships
+                <GitBranch className="h-4 w-4 text-accent-text" />
+                Matching Connections Found
+                <HelpTip text="When two tables share an ID column, you can click a match below to combine them safely." />
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-4">
               <div className="grid gap-3 md:grid-cols-3">
                 {relData.tables.map((tbl) => (
                   <div
                     key={tbl.table_id}
-                    className="rounded-lg border border-border bg-background/60 p-3.5 text-xs"
+                    className="rounded-xl border border-border bg-background p-3.5 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-sm">{tbl.display_name}</span>
-                      <Badge variant="outline" className="font-numeric">
-                        {tbl.row_count.toLocaleString()} rows
-                      </Badge>
+                      <span className="font-display text-sm font-bold">{tbl.display_name}</span>
+                      <Badge variant="outline">{tbl.row_count.toLocaleString()} rows</Badge>
                     </div>
                     <p className="mt-1.5 text-muted-foreground">{tbl.grain_description}</p>
-                    {tbl.unique_key_candidates.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {tbl.unique_key_candidates.map((k) => (
-                          <Badge key={k} variant="secondary" className="font-mono text-[10px]">
-                            PK: {k}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
 
-              {relData.relationships.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  No automatic key overlaps met the threshold—you can still configure a
-                  manual join below.
+              {relData.relationships.filter((r) => r.left_table_id !== r.right_table_id).length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  We did not find an automatic match. Pick the two tables and columns you want to connect below.
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {relData.relationships.map((rel) => (
-                    <button
-                      key={rel.relationship_id}
-                      type="button"
-                      onClick={() => selectCandidate(rel)}
-                      className="flex w-full flex-col justify-between gap-2 rounded-lg border border-border bg-card/70 p-3.5 text-left hover:border-primary/50 transition-colors sm:flex-row sm:items-center"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                          <span>{rel.left_table_name}</span>
-                          <code className="font-mono rounded bg-muted px-1.5 py-0.5 text-xs">
-                            {rel.left_key}
-                          </code>
-                          <ArrowLeftRight className="h-3.5 w-3.5 text-primary" />
-                          <span>{rel.right_table_name}</span>
-                          <code className="font-mono rounded bg-muted px-1.5 py-0.5 text-xs">
-                            {rel.right_key}
-                          </code>
+                  {relData.relationships
+                    .filter((rel) => rel.left_table_id !== rel.right_table_id)
+                    .map((rel) => (
+                      <button
+                        key={rel.relationship_id}
+                        type="button"
+                        onClick={() => selectCandidate(rel)}
+                        className="flex w-full flex-col justify-between gap-2 rounded-xl border border-border bg-background p-3.5 text-left hover:border-primary transition-colors sm:flex-row sm:items-center"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                            <span>{rel.left_table_name}</span>
+                            <code className="rounded bg-card px-1.5 py-0.5 text-xs text-accent-text">
+                              {rel.left_key}
+                            </code>
+                            <ArrowLeftRight className="h-3.5 w-3.5 text-accent-text" />
+                            <span>{rel.right_table_name}</span>
+                            <code className="rounded bg-card px-1.5 py-0.5 text-xs text-accent-text">
+                              {rel.right_key}
+                            </code>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {Math.round(rel.overlap_ratio * 100)}% of values match ({rel.exact_overlap_keys} keys)
+                          </p>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          {rel.pre_aggregate_reason}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant={rel.cardinality === "1:1" ? "secondary" : "warning"}>
-                          {rel.cardinality}
-                        </Badge>
-                        <Badge variant="outline" className="font-numeric text-[11px]">
-                          {rel.exact_overlap_keys} overlap ({Math.round(rel.overlap_ratio * 100)}%)
-                        </Badge>
-                      </div>
-                    </button>
-                  ))}
+                        <Badge variant="outline">Click to select</Badge>
+                      </button>
+                    ))}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Confirmed Join Builder */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Confirm Join Plan</CardTitle>
+              <CardTitle className="text-base">Combine Two Tables</CardTitle>
               <CardDescription>
-                Pre-aggregating the many-side aggregates child metrics to the parent key
-                grain before joining so parent totals never duplicate.
+                Choose your main table on the left and the extra details table on the right.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-3 md:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Left (Primary) Table</label>
+                  <label className="mb-1 block text-xs font-semibold">First Table</label>
                   <select
                     aria-label="Left table"
                     value={leftTableId}
-                    onChange={(e) => setLeftTableId(e.target.value)}
-                    className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs"
+                    onChange={(e) => handleLeftTableChange(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-2.5 text-sm"
                   >
                     {tables.map((t) => (
                       <option key={t.table_id} value={t.table_id}>
@@ -281,12 +296,12 @@ export default function RelationshipsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Left Join Key</label>
+                  <label className="mb-1 block text-xs font-semibold">Matching Column</label>
                   <select
                     aria-label="Left join key"
                     value={leftKey}
                     onChange={(e) => setLeftKey(e.target.value)}
-                    className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs"
+                    className="h-10 w-full rounded-lg border border-border bg-background px-2.5 text-sm"
                   >
                     {leftCols.map((c) => (
                       <option key={c.name} value={c.name}>
@@ -296,14 +311,14 @@ export default function RelationshipsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Right Table</label>
+                  <label className="mb-1 block text-xs font-semibold">Second Table</label>
                   <select
                     aria-label="Right table"
                     value={rightTableId}
-                    onChange={(e) => setRightTableId(e.target.value)}
-                    className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs"
+                    onChange={(e) => handleRightTableChange(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-border bg-background px-2.5 text-sm"
                   >
-                    {tables.map((t) => (
+                    {rightTableOptions.map((t) => (
                       <option key={t.table_id} value={t.table_id}>
                         {t.display_name}
                       </option>
@@ -311,12 +326,12 @@ export default function RelationshipsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium">Right Join Key</label>
+                  <label className="mb-1 block text-xs font-semibold">Matching Column</label>
                   <select
                     aria-label="Right join key"
                     value={rightKey}
                     onChange={(e) => setRightKey(e.target.value)}
-                    className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-xs"
+                    className="h-10 w-full rounded-lg border border-border bg-background px-2.5 text-sm"
                   >
                     {rightCols.map((c) => (
                       <option key={c.name} value={c.name}>
@@ -327,35 +342,36 @@ export default function RelationshipsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 text-xs">
+              <div className="flex flex-wrap items-center gap-4 text-sm">
                 <label className="flex items-center gap-2">
-                  <span>Join Type:</span>
+                  <span>Keep rows:</span>
                   <select
                     aria-label="Join type"
                     value={joinType}
                     onChange={(e) => setJoinType(e.target.value as "left" | "inner")}
-                    className="h-8 rounded border border-border bg-background px-2"
+                    className="h-9 rounded-lg border border-border bg-background px-2 text-xs"
                   >
-                    <option value="left">LEFT JOIN (keep all left rows)</option>
-                    <option value="inner">INNER JOIN (matched keys only)</option>
+                    <option value="left">All rows from first table</option>
+                    <option value="inner">Only matching rows</option>
                   </select>
                 </label>
 
-                <label className="flex cursor-pointer items-center gap-2">
+                <label className="flex cursor-pointer items-center gap-2 text-xs">
                   <input
                     type="checkbox"
                     checked={preAgg}
                     onChange={(e) => setPreAgg(e.target.checked)}
+                    className="h-4 w-4 accent-[#E8742A]"
                   />
-                  <span>Pre-aggregate many-side to prevent measure inflation</span>
+                  <span>Group extra rows first so totals do not double-count (Recommended)</span>
                 </label>
 
                 <input
                   type="text"
-                  placeholder="Optional joined table name..."
+                  placeholder="Name for combined table (optional)"
                   value={outputName}
                   onChange={(e) => setOutputName(e.target.value)}
-                  className="h-8 rounded border border-border bg-background px-2.5"
+                  className="h-9 rounded-lg border border-border bg-background px-3 text-xs"
                 />
               </div>
 
@@ -364,85 +380,62 @@ export default function RelationshipsPage() {
                   {isJoining ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Executing Join &amp; Audit...
+                      Combining Tables...
                     </>
                   ) : (
-                    "Execute Confirmed Join"
+                    "Combine Tables"
                   )}
                 </Button>
               </div>
 
               {joinError && (
-                <p role="alert" className="text-xs text-destructive">
+                <p role="alert" className="text-sm font-semibold text-destructive">
                   {joinError}
                 </p>
               )}
             </CardContent>
           </Card>
 
-          {/* Post-Join Measure Conservation Audit */}
           {joinResult && (
             <Card>
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-secondary" />
+                    <ShieldCheck className="h-4 w-4 text-success" />
                     <CardTitle className="text-base">
-                      Joined Table Created: {joinResult.joined_table.display_name}
+                      Created Combined Table: {joinResult.joined_table.display_name}
                     </CardTitle>
                   </div>
-                  <Badge variant={joinResult.audit_passed ? "secondary" : "warning"}>
+                  <Badge variant={joinResult.audit_passed ? "success" : "warning"}>
                     {joinResult.audit_passed ? (
                       <>
                         <CheckCircle2 className="h-3 w-3" />
-                        Measure Totals Conserved
+                        Totals Stayed Accurate
                       </>
                     ) : (
                       <>
                         <AlertTriangle className="h-3 w-3" />
-                        Inflation Warning
+                        Totals Changed After Combining
                       </>
                     )}
                   </Badge>
                 </div>
                 <CardDescription>
-                  {joinResult.meta.calculation_description}
+                  Combined table has {joinResult.joined_table.row_count.toLocaleString()} rows.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {joinResult.warnings.map((w) => (
-                  <p key={w} className="text-xs text-warning">
-                    {w}
-                  </p>
-                ))}
-                {joinResult.measure_audit.length > 0 && (
-                  <div className="overflow-x-auto rounded-lg border border-border">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-border bg-muted/50">
-                        <tr>
-                          <th className="px-3 py-2 font-medium">Measure Column</th>
-                          <th className="px-3 py-2 font-medium">Sum Before Join</th>
-                          <th className="px-3 py-2 font-medium">Sum After Join</th>
-                          <th className="px-3 py-2 font-medium">Difference</th>
-                          <th className="px-3 py-2 font-medium">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {joinResult.measure_audit.map((m) => (
-                          <tr key={m.column}>
-                            <td className="px-3 py-2 font-medium">{m.column}</td>
-                            <td className="font-numeric px-3 py-2">{m.sum_before.toLocaleString()}</td>
-                            <td className="font-numeric px-3 py-2">{m.sum_after.toLocaleString()}</td>
-                            <td className="font-numeric px-3 py-2">{m.difference}</td>
-                            <td className="px-3 py-2">
-                              <Badge variant={m.conserved ? "secondary" : "destructive"}>
-                                {m.conserved ? "Conserved" : "Mismatch"}
-                              </Badge>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+              <CardContent className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowTech((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-text hover:underline"
+                >
+                  {showTech ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  Technical details (join check)
+                </button>
+                {showTech && (
+                  <div className="font-tech rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground">
+                    {joinResult.meta.calculation_description}
                   </div>
                 )}
               </CardContent>

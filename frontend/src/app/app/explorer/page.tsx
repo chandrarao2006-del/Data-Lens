@@ -173,10 +173,9 @@ export default function ExplorerPage() {
                 <Database className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle>No dataset loaded yet</CardTitle>
+                <CardTitle>No data added yet</CardTitle>
                 <CardDescription>
-                  Upload a file first to inspect column profiles, Data Quality Score,
-                  and semantic role mappings.
+                  Add a file first to inspect columns, quality checks, and what each column means.
                 </CardDescription>
               </div>
             </div>
@@ -187,7 +186,7 @@ export default function ExplorerPage() {
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <FileUp className="h-4 w-4" />
-              Upload Dataset
+              Add your file
             </Link>
           </CardContent>
         </Card>
@@ -199,15 +198,11 @@ export default function ExplorerPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <Badge variant="outline" className="mb-2">
-            Profiling &amp; Semantic Mapping
-          </Badge>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Schema Intelligence &amp; Data Explorer
+          <h1 className="font-display text-2xl font-bold tracking-tight">
+            Understand your data
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Review Data Quality Score, unlocked capabilities, and override inferred
-            types, semantic roles, or dataset domain anytime.
+          <p className="mt-1 text-base text-muted-foreground">
+            See how clean your file is, check what each column means, or fix messy rows.
           </p>
         </div>
 
@@ -247,7 +242,7 @@ export default function ExplorerPage() {
               variant={activeTab === "schema" ? "primary" : "ghost"}
               onClick={() => setActiveTab("schema")}
             >
-              Schema &amp; Quality
+              Overview &amp; Cleanliness
             </Button>
             <Button
               type="button"
@@ -255,7 +250,7 @@ export default function ExplorerPage() {
               variant={activeTab === "grid" ? "primary" : "ghost"}
               onClick={() => setActiveTab("grid")}
             >
-              Browse &amp; Filter Grid
+              View Rows
             </Button>
             <Button
               type="button"
@@ -263,7 +258,7 @@ export default function ExplorerPage() {
               variant={activeTab === "pivot" ? "primary" : "ghost"}
               onClick={() => setActiveTab("pivot")}
             >
-              Pivot &amp; Group-By
+              Summary Table
             </Button>
             <Button
               type="button"
@@ -271,7 +266,7 @@ export default function ExplorerPage() {
               variant={activeTab === "chart" ? "primary" : "ghost"}
               onClick={() => setActiveTab("chart")}
             >
-              Custom Chart Builder
+              Build a Chart
             </Button>
             <Button
               type="button"
@@ -279,7 +274,7 @@ export default function ExplorerPage() {
               variant={activeTab === "cleaning" ? "primary" : "ghost"}
               onClick={() => setActiveTab("cleaning")}
             >
-              Data Cleaning &amp; Undo
+              Clean &amp; Undo
             </Button>
           </div>
 
@@ -320,10 +315,9 @@ export default function ExplorerPage() {
             <CardHeader>
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div>
-                  <CardTitle>Column Profiles &amp; Role Mapping</CardTitle>
+                  <CardTitle>What each column means</CardTitle>
                   <CardDescription>
-                    Override any physical type, semantic role, or dataset domain—Data Lens
-                    immediately recomputes available analytics.
+                    Check what each column stands for, and change it if Data Lens guessed wrong.
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -362,13 +356,13 @@ export default function ExplorerPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-border bg-muted/50">
                     <tr>
-                      <th className="px-3 py-2.5 font-medium">Column Label</th>
-                      <th className="px-3 py-2.5 font-medium">Physical Type</th>
-                      <th className="px-3 py-2.5 font-medium">Semantic Role</th>
-                      <th className="px-3 py-2.5 font-medium">Conf.</th>
+                      <th className="px-3 py-2.5 font-medium">Column Name</th>
+                      <th className="px-3 py-2.5 font-medium">Data Type</th>
+                      <th className="px-3 py-2.5 font-medium">What it means</th>
+                      <th className="px-3 py-2.5 font-medium">Surety</th>
                       <th className="px-3 py-2.5 font-medium">Missing</th>
                       <th className="px-3 py-2.5 font-medium">Unique</th>
-                      <th className="px-3 py-2.5 font-medium">Summary Statistics</th>
+                      <th className="px-3 py-2.5 font-medium">Quick Summary</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

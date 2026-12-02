@@ -12,9 +12,9 @@ test.describe("Phase 2: Universal Upload, Validation & Preview", () => {
 
     await page.goto("/app/upload");
     await expect(
-      page.getByRole("heading", { name: "Upload Dataset" })
+      page.getByRole("heading", { name: "Add your file" })
     ).toBeVisible();
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -34,10 +34,10 @@ test.describe("Phase 2: Universal Upload, Validation & Preview", () => {
       buffer: Buffer.from(messyCsv, "utf-8"),
     });
 
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
 
     await expect(
-      page.getByRole("heading", { name: "Confirm Parsing & Sheet Options" })
+      page.getByRole("heading", { name: "Check File Settings" })
     ).toBeVisible({ timeout: 15000 });
     await expect(
       page.getByText("Ambiguous date format detected in Order Date")
@@ -48,14 +48,14 @@ test.describe("Phase 2: Universal Upload, Validation & Preview", () => {
       fullPage: true,
     });
 
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
 
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 20000,
     });
     await expect(page.getByText("12.50%")).toBeVisible();
     await expect(
-      page.getByText("Automatic Normalization Change Log (Reversible)")
+      page.getByText("Automatic Cleanup Log (you can undo)")
     ).toBeVisible();
 
     await page.screenshot({
@@ -63,10 +63,10 @@ test.describe("Phase 2: Universal Upload, Validation & Preview", () => {
       fullPage: true,
     });
 
-    await page.getByRole("link", { name: "Go to Overview" }).click();
+    await page.getByRole("link", { name: "Home" }).click();
     await expect(page).toHaveURL(/\/app$/);
     await expect(
-      page.getByRole("heading", { name: "Session Datasets Ready" })
+      page.getByRole("heading", { name: "Your files are ready" })
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "messy_sales" })

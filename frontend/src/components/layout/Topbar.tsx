@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
-import { Moon, Search, ShieldCheck, Sparkles, Sun, Cpu } from "lucide-react";
+import { Cpu, Moon, Search, ShieldCheck, Sparkles, Sun } from "lucide-react";
 import { getHealth } from "@/lib/api";
 import { useSessionStore } from "@/store/sessionStore";
 import { Badge } from "@/components/ui/badge";
@@ -25,25 +25,25 @@ export function Topbar() {
   });
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card/40 px-4 backdrop-blur-sm md:px-6">
+    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur-sm md:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
-          aria-label="Open navigation menu"
-          className="rounded-lg border border-border bg-background/60 px-2.5 py-1.5 text-xs font-medium text-foreground md:hidden"
+          aria-label="Open menu"
+          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground md:hidden"
         >
           Menu
         </button>
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
-          className="flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
+          className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
         >
           <Search className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Jump to page or action...</span>
+          <span className="hidden sm:inline">Go to a page...</span>
           <span className="sm:hidden">Search...</span>
-          <kbd className="ml-2 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <kbd className="ml-2 rounded border border-border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground">
             Ctrl+K
           </kbd>
         </button>
@@ -51,45 +51,40 @@ export function Topbar() {
 
       <div className="flex items-center gap-2.5">
         {isError ? (
-          <Badge variant="destructive">API Offline</Badge>
+          <Badge variant="destructive">Offline</Badge>
         ) : health ? (
-          <>
-            <Badge variant={health.ai_mode === "gemini" ? "primary" : "secondary"}>
-              {health.ai_mode === "gemini" ? (
-                <>
-                  <Sparkles className="h-3 w-3" />
-                  AI Mode
-                </>
-              ) : (
-                <>
-                  <Cpu className="h-3 w-3" />
-                  Built-in Mode
-                </>
-              )}
-            </Badge>
-            <Badge variant="outline" className="hidden md:inline-flex font-mono text-[11px]">
-              DuckDB {health.duckdb_version}
-            </Badge>
-          </>
+          <Badge variant={health.ai_mode === "gemini" ? "primary" : "secondary"}>
+            {health.ai_mode === "gemini" ? (
+              <>
+                <Sparkles className="h-3 w-3" />
+                AI Mode
+              </>
+            ) : (
+              <>
+                <Cpu className="h-3 w-3" />
+                Built-in Mode
+              </>
+            )}
+          </Badge>
         ) : (
-          <Badge variant="outline">Connecting...</Badge>
+          <Badge variant="outline">Starting up...</Badge>
         )}
 
         {sessionId && (
           <Badge
             variant="outline"
-            title={`Isolated session: ${sessionId}`}
-            className="hidden lg:inline-flex font-mono text-[11px]"
+            title="Your files stay in a private temporary workspace."
+            className="hidden lg:inline-flex text-xs"
           >
-            <ShieldCheck className="h-3 w-3 text-secondary" />
-            Session {sessionId.slice(0, 8)}
+            <ShieldCheck className="h-3.5 w-3.5 text-success" />
+            Private Workspace
           </Badge>
         )}
 
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Toggle color theme"
+          aria-label="Switch light or dark colors"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >
           {mounted && resolvedTheme === "dark" ? (

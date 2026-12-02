@@ -11,7 +11,7 @@ test.describe("Phase 5: Period Comparisons, Pareto & Smart Insights", () => {
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -29,23 +29,23 @@ test.describe("Phase 5: Period Comparisons, Pareto & Smart Insights", () => {
       mimeType: "text/csv",
       buffer: Buffer.from(csvText, "utf-8"),
     });
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "Analytics" }).click();
+    await page.getByRole("link", { name: "Charts & Numbers" }).first().click();
     await expect(page).toHaveURL(/\/app\/analytics$/);
 
     await page
-      .getByRole("button", { name: "Period Comparisons & Pareto" })
+      .getByRole("button", { name: "Compare Time & Top Items" })
       .click();
-    await expect(page.getByText("Period-over-Period Comparison")).toBeVisible({
+    await expect(page.getByText("Compare Recent Time Periods")).toBeVisible({
       timeout: 15000,
     });
     await expect(page.getByText("+50.00%")).toBeVisible();
-    await expect(page.getByText("1 top segment(s) contribute 88.0% of total.")).toBeVisible();
+    await expect(page.getByText("1 top group(s) make up 88.0% of the total.")).toBeVisible();
     await expect(page.getByText(/associated with/).first()).toBeVisible();
 
     await page.screenshot({
@@ -53,8 +53,8 @@ test.describe("Phase 5: Period Comparisons, Pareto & Smart Insights", () => {
       fullPage: true,
     });
 
-    await page.getByRole("button", { name: "Smart Insights" }).click();
-    await expect(page.getByText(/Smart Insights \(/)).toBeVisible({
+    await page.getByRole("button", { name: "Key Findings" }).click();
+    await expect(page.getByText(/Key Findings \(/)).toBeVisible({
       timeout: 15000,
     });
     await expect(page.getByText(/Evidence:/).first()).toBeVisible();

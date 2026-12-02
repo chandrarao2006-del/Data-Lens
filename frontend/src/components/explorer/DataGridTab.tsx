@@ -93,9 +93,9 @@ export function DataGridTab({ sessionId, tableId, tableName }: DataGridTabProps)
       <CardHeader>
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <CardTitle>Interactive Data Grid</CardTitle>
+            <CardTitle>Data Table</CardTitle>
             <CardDescription>
-              Server-side DuckDB search, sorting, pagination, and formula-safe CSV export.
+              Search, sort, and download your rows as a clean spreadsheet.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -130,7 +130,7 @@ export function DataGridTab({ sessionId, tableId, tableName }: DataGridTabProps)
         {isLoading || !data ? (
           <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Querying DuckDB...
+            Loading rows...
           </div>
         ) : data.rows.length === 0 ? (
           <p className="py-8 text-center text-xs text-muted-foreground">

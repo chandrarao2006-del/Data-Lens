@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Search, ArrowRight } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { APP_NAV_ITEMS } from "@/components/layout/Sidebar";
 import { useSessionStore } from "@/store/sessionStore";
 
@@ -34,12 +34,12 @@ export function CommandPalette() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Command palette"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-24 backdrop-blur-xs"
+      aria-label="Quick page menu"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-24 backdrop-blur-xs"
       onClick={() => setCommandPaletteOpen(false)}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center border-b border-border px-3.5">
@@ -48,10 +48,10 @@ export function CommandPalette() {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Navigate to workspace page..."
+            placeholder="Search pages..."
             className="h-11 w-full bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground"
           />
-          <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <kbd className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
             ESC
           </kbd>
         </div>
@@ -73,10 +73,10 @@ export function CommandPalette() {
                     setQuery("");
                     router.push(item.href);
                   }}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm text-foreground hover:bg-accent transition-colors"
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-accent transition-colors"
                 >
-                  <span className="flex items-center gap-3">
-                    <Icon className="h-4 w-4 text-primary" />
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 text-accent-text" />
                     {item.label}
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />

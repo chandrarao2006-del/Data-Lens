@@ -213,29 +213,23 @@ export default function UploadPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <Badge variant="outline" className="mb-2">
-            Universal Ingestion
-          </Badge>
-          <h1 className="text-2xl font-semibold tracking-tight">Upload Dataset</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Upload single or multiple CSV, TSV, TXT, Excel, JSON, Parquet, or ZIP files.
-            Raw files remain immutable.
+          <h1 className="font-display text-2xl font-bold tracking-tight">Add your file</h1>
+          <p className="mt-1 text-base text-muted-foreground">
+            Upload a file from your computer or try a sample below to see what is inside.
           </p>
         </div>
         {committedTables.length > 0 && (
           <div className="flex flex-wrap gap-2.5">
-            <Link
-              href="/app/explorer"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              Inspect Profile &amp; Quality
-              <ArrowRight className="h-4 w-4" />
+            <Link href="/app/explorer">
+              <Button type="button">
+                Understand Data
+                <ArrowRight className="h-4 w-4" />
+              </Button>
             </Link>
-            <Link
-              href="/app"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-accent transition-colors"
-            >
-              Go to Overview
+            <Link href="/app/analytics">
+              <Button type="button" variant="outline">
+                Charts &amp; Numbers
+              </Button>
             </Link>
           </div>
         )}
@@ -248,11 +242,11 @@ export default function UploadPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Database className="h-4 w-4 text-primary" />
-                  Quick-Start Demo Datasets
+                  <Database className="h-4 w-4 text-accent-text" />
+                  Try a sample file
                 </CardTitle>
                 <CardDescription>
-                  Explore Data Lens immediately with multi-domain demo files. All preset tables carry a Demo data label.
+                  No file handy? Click one of these practice files to try Data Lens right now.
                 </CardDescription>
               </div>
               <Badge variant="warning">Demo data</Badge>
@@ -364,7 +358,7 @@ export default function UploadPage() {
                       Validating...
                     </>
                   ) : (
-                    "Inspect & Validate"
+                    "Check file"
                   )}
                 </Button>
               </div>
@@ -411,10 +405,9 @@ export default function UploadPage() {
       {inspectResult && (
         <Card>
           <CardHeader>
-            <CardTitle>Confirm Parsing &amp; Sheet Options</CardTitle>
+            <CardTitle>Check File Settings</CardTitle>
             <CardDescription>
-              Files passed extension and magic-byte verification. Review detected settings
-              before loading into Parquet.
+              Your file passed our safety check. Confirm any date format or sheet choices below, then load it.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -599,10 +592,10 @@ export default function UploadPage() {
                 {isCommitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Processing Dataset...
+                    Loading your file...
                   </>
                 ) : (
-                  "Process & Load Data"
+                  "Load Data"
                 )}
               </Button>
             </div>
@@ -614,7 +607,7 @@ export default function UploadPage() {
       {isCommitting && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Ingesting &amp; Normalizing</CardTitle>
+            <CardTitle className="text-base">Reading &amp; Tidying Your File</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-4">
@@ -626,8 +619,8 @@ export default function UploadPage() {
                     key={stage}
                     className={cn(
                       "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs",
-                      done && "border-secondary/40 bg-secondary/10 text-secondary",
-                      current && "border-primary/50 bg-primary/10 text-primary font-medium",
+                      done && "border-success/40 bg-success/10 text-success",
+                      current && "border-primary/50 bg-primary/15 text-accent-text font-semibold",
                       !done && !current && "border-border text-muted-foreground"
                     )}
                   >
@@ -654,7 +647,7 @@ export default function UploadPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-secondary" />
+                  <CheckCircle2 className="h-4 w-4 text-success" />
                   <CardTitle>Loaded {committedTables.length} Table(s)</CardTitle>
                 </div>
                 <CardDescription className="mt-1">
@@ -689,7 +682,7 @@ export default function UploadPage() {
               <div className="rounded-lg border border-border bg-background/50 p-3.5">
                 <div className="mb-2 flex items-center gap-2 text-xs font-medium">
                   <History className="h-3.5 w-3.5 text-primary" />
-                  Automatic Normalization Change Log (Reversible)
+                  Automatic Cleanup Log (you can undo)
                 </div>
                 <ul className="space-y-1 text-xs text-muted-foreground">
                   {activePreviewTable.changelog.map((entry) => (

@@ -12,7 +12,7 @@ test.describe("Phase 8: Reports (PDF & CSV) & Responsive Polish", () => {
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -26,8 +26,8 @@ test.describe("Phase 8: Reports (PDF & CSV) & Responsive Polish", () => {
       mimeType: "text/csv",
       buffer: Buffer.from(rows.join("\n"), "utf-8"),
     });
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
@@ -41,7 +41,7 @@ test.describe("Phase 8: Reports (PDF & CSV) & Responsive Polish", () => {
     // Verify real PDF download produces %PDF- bytes
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Download Executive PDF Report" }).click(),
+      page.getByRole("button", { name: "Download PDF Report" }).click(),
     ]);
     expect(download.suggestedFilename()).toContain(".pdf");
     const dlPath = await download.path();

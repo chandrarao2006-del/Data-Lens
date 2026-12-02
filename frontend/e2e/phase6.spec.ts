@@ -11,7 +11,7 @@ test.describe("Phase 6: Ask Data Lens Assistant", () => {
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -28,13 +28,13 @@ test.describe("Phase 6: Ask Data Lens Assistant", () => {
       mimeType: "text/csv",
       buffer: Buffer.from(csvText, "utf-8"),
     });
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "AI Assistant" }).click();
+    await page.getByRole("link", { name: "Ask Questions" }).click();
     await expect(page).toHaveURL(/\/app\/assistant$/);
     await expect(page.getByText("Built-in mode").first()).toBeVisible({
       timeout: 15000,
@@ -47,13 +47,13 @@ test.describe("Phase 6: Ask Data Lens Assistant", () => {
     await input.fill("Top 2 category by total sales");
     await page.getByRole("button", { name: "Ask" }).click();
 
-    await expect(page.getByText(/Technology \(300/).first()).toBeVisible({
+    await expect(page.getByText(/Technology.*300/).first()).toBeVisible({
       timeout: 15000,
     });
 
-    // Open SQL & QueryPlan drawer
+    // Open Technical details (SQL & QueryPlan)
     await page
-      .getByRole("button", { name: /How this was calculated \(SQL & QueryPlan\)/i })
+      .getByRole("button", { name: /Technical details \(SQL & QueryPlan\)/i })
       .first()
       .click();
     await expect(page.getByText(/SELECT/i).first()).toBeVisible();
@@ -61,7 +61,7 @@ test.describe("Phase 6: Ask Data Lens Assistant", () => {
     // Follow-up inheriting metric_column=sales
     await input.fill("what about by region");
     await page.getByRole("button", { name: "Ask" }).click();
-    await expect(page.getByText(/East \(300/).first()).toBeVisible({
+    await expect(page.getByText(/East.*300/).first()).toBeVisible({
       timeout: 15000,
     });
 

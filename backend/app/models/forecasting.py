@@ -62,6 +62,7 @@ class ForecastResponse(BaseModel):
     eval_split_index: int = 0
     leakage_check_note: str = ""
     champion_model: Optional[str] = None
+    trend_note: Optional[str] = None
     model_metrics: list[ModelMetricResult] = Field(default_factory=list)
     skipped_models: list[SkippedForecastModel] = Field(default_factory=list)
     series: list[ForecastPoint] = Field(default_factory=list)

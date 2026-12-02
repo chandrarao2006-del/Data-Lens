@@ -607,6 +607,9 @@ export interface AskResponse {
   available: boolean;
   unavailable_reason?: string | null;
   required_roles: string[];
+  matched_note?: string | null;
+  alternative_columns?: string[];
+  fallback_notice?: string | null;
   follow_up_context: Record<string, unknown>;
   meta: AuditMetadata;
 }
@@ -659,6 +662,7 @@ export interface ForecastResponse {
   eval_split_index: number;
   leakage_check_note: string;
   champion_model?: string | null;
+  trend_note?: string | null;
   model_metrics: ModelMetricResult[];
   skipped_models: SkippedForecastModel[];
   series: ForecastPoint[];

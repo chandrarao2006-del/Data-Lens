@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Award,
+  ChevronDown,
+  ChevronUp,
   Database,
   FileUp,
   Loader2,
@@ -28,9 +30,11 @@ import {
   runForecast,
   type ForecastFrequency,
 } from "@/lib/api";
+import { DESIGN_TOKENS } from "@/lib/tokens";
 import { useSessionStore } from "@/store/sessionStore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { HelpTip } from "@/components/ui/HelpTip";
 import {
   Card,
   CardContent,
@@ -55,6 +59,7 @@ const MEASURE_ROLES = new Set([
 
 export default function ForecastingPage() {
   const { sessionId, activeTableId, setActiveTableId } = useSessionStore();
+  const [showTech, setShowTech] = React.useState(false);
 
   const { data: tablesResp, isLoading: tablesLoading } = useQuery({
     queryKey: ["session-tables", sessionId],
@@ -127,18 +132,18 @@ export default function ForecastingPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-indigo-400" />
-            Time-Series Forecasting
+            <TrendingUp className="h-5 w-5 text-accent-text" />
+            Future sales prediction
           </CardTitle>
           <CardDescription>
-            Upload a dataset with date and numeric measure columns to benchmark forecasting models.
+            Add a file with dates and numbers to see where things are heading.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Link href="/app/upload">
             <Button type="button">
               <FileUp className="h-4 w-4" />
-              Upload Dataset
+              Add your file
             </Button>
           </Link>
         </CardContent>
@@ -150,28 +155,29 @@ export default function ForecastingPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="primary">Rolling-Origin Evaluation</Badge>
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="warning">Estimates, not guarantees</Badge>
           </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight">Forecasting Studio</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Benchmarks Naive, Moving Average, Linear Trend, Holt-Winters ETS, and ARIMA strictly on chronological training splits with zero future leakage.
+          <h1 className="font-display text-2xl font-bold tracking-tight">
+            Future sales prediction
+          </h1>
+          <p className="mt-1 text-base text-muted-foreground">
+            Looks at past dates and numbers to guess what the next few months or weeks might look like.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {tables.length > 0 && (
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5">
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5">
               <Database className="h-4 w-4 text-muted-foreground" />
               <select
-                aria-label="Select active table"
+                aria-label="Choose a file"
                 value={effectiveTableId ?? ""}
                 onChange={(e) => setActiveTableId(e.target.value)}
-                className="bg-transparent text-sm font-medium focus:outline-none"
+                className="bg-transparent text-sm font-semibold focus:outline-none"
               >
                 {tables.map((t) => (
-                  <option key={t.table_id} value={t.table_id} className="bg-background">
+                  <option key={t.table_id} value={t.table_id} className="bg-card">
                     {t.display_name} ({t.row_count.toLocaleString()} rows)
                   </option>
                 ))}
@@ -180,7 +186,7 @@ export default function ForecastingPage() {
           )}
           {fcResp && (
             <HowCalculatedPopover
-              title="Forecasting Engine"
+              title="How prediction works"
               calculationDescription={fcResp.meta.calculation_description}
               rowsUsed={fcResp.meta.rows_used}
               totalRows={fcResp.meta.total_rows}
@@ -192,19 +198,18 @@ export default function ForecastingPage() {
         </div>
       </div>
 
-      {/* Controls */}
       <Card>
-        <CardContent className="flex flex-wrap items-center gap-4 pt-4">
+        <CardContent className="flex flex-wrap items-center gap-4 pt-5">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Date Column</label>
+            <label className="text-xs font-semibold text-muted-foreground">Date column</label>
             <select
               aria-label="Date Column"
               value={dateCol || fcResp?.date_column || ""}
               onChange={(e) => setDateCol(e.target.value)}
-              className="block rounded-md border border-border bg-background px-2.5 py-1.5 text-sm"
+              className="block rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
             >
               {dateColumns.length === 0 ? (
-                <option value="">None detected</option>
+                <option value="">No date column found</option>
               ) : (
                 dateColumns.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -216,15 +221,15 @@ export default function ForecastingPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Measure Column</label>
+            <label className="text-xs font-semibold text-muted-foreground">Number to predict</label>
             <select
               aria-label="Measure Column"
               value={metricCol || fcResp?.metric_column || ""}
               onChange={(e) => setMetricCol(e.target.value)}
-              className="block rounded-md border border-border bg-background px-2.5 py-1.5 text-sm"
+              className="block rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
             >
               {measureColumns.length === 0 ? (
-                <option value="">None detected</option>
+                <option value="">No number column found</option>
               ) : (
                 measureColumns.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -236,26 +241,26 @@ export default function ForecastingPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Frequency</label>
+            <label className="text-xs font-semibold text-muted-foreground">Time step</label>
             <select
               aria-label="Frequency"
               value={frequency}
               onChange={(e) => setFrequency(e.target.value as ForecastFrequency)}
-              className="block rounded-md border border-border bg-background px-2.5 py-1.5 text-sm"
+              className="block rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
             >
-              <option value="M">Monthly (min 6)</option>
-              <option value="W">Weekly (min 8)</option>
-              <option value="D">Daily (min 14)</option>
+              <option value="M">Monthly (needs 6+ months)</option>
+              <option value="W">Weekly (needs 8+ weeks)</option>
+              <option value="D">Daily (needs 14+ days)</option>
             </select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Horizon (Periods)</label>
+            <label className="text-xs font-semibold text-muted-foreground">How far ahead</label>
             <select
               aria-label="Horizon"
               value={horizon}
               onChange={(e) => setHorizon(Number(e.target.value))}
-              className="block rounded-md border border-border bg-background px-2.5 py-1.5 text-sm"
+              className="block rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
             >
               <option value={3}>3 periods</option>
               <option value={6}>6 periods</option>
@@ -268,22 +273,19 @@ export default function ForecastingPage() {
       {fcLoading && (
         <Card>
           <CardContent className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-            Running rolling-origin validation and model tournament...
+            <Loader2 className="h-4 w-4 animate-spin text-accent-text" />
+            Checking past dates and building your prediction...
           </CardContent>
         </Card>
       )}
 
       {!fcLoading && fcResp && !fcResp.available && (
-        <Card className="border-amber-500/30 bg-amber-500/5">
+        <Card className="border-warning/40 bg-warning/10">
           <CardContent className="flex items-start gap-3 py-6">
-            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
             <div className="space-y-1 text-sm">
-              <p className="font-semibold text-amber-300">Forecast Refused Safely</p>
+              <p className="font-semibold">Not enough date history to predict yet</p>
               <p className="text-muted-foreground">{fcResp.unavailable_reason}</p>
-              <p className="text-xs text-muted-foreground">
-                Requires: {fcResp.required_roles.join(", ")}
-              </p>
             </div>
           </CardContent>
         </Card>
@@ -291,11 +293,15 @@ export default function ForecastingPage() {
 
       {!fcLoading && fcResp && fcResp.available && (
         <>
-          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-            <div>
-              <span className="font-semibold">{fcResp.disclaimer}</span>{" "}
-              <span className="text-amber-200/80">{fcResp.leakage_check_note}</span>
+          <div className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-sm text-foreground">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            <div className="space-y-1">
+              <p className="font-semibold">
+                {fcResp.trend_note ? fcResp.trend_note : "Estimates, not guarantees."}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Future guesses assume past patterns keep going and do not account for sudden surprises.
+              </p>
             </div>
           </div>
 
@@ -303,19 +309,17 @@ export default function ForecastingPage() {
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <CardTitle className="text-base">
-                    {fcResp.metric_column} Forecast ({fcResp.frequency})
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    Predicted {fcResp.metric_column}
+                    <HelpTip text="The brown line shows your past numbers. The orange line shows our best guess for upcoming periods, with dashed lines for the likely high and low range." />
                   </CardTitle>
                   <CardDescription>
-                    Champion model:{" "}
-                    <span className="font-semibold text-foreground">{fcResp.champion_model}</span>{" "}
-                    &middot; History: {fcResp.history_periods} periods &middot; Holdout start index:{" "}
-                    {fcResp.eval_split_index}
+                    Checked across {fcResp.history_periods} past periods.
                   </CardDescription>
                 </div>
-                <Badge variant="secondary">
-                  <Award className="mr-1 h-3.5 w-3.5" />
-                  {fcResp.champion_model}
+                <Badge variant="primary">
+                  <Award className="h-3.5 w-3.5" />
+                  Best fit: {fcResp.champion_model}
                 </Badge>
               </div>
             </CardHeader>
@@ -323,34 +327,34 @@ export default function ForecastingPage() {
               <div className="h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={fcResp.series}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
-                    <XAxis dataKey="period" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="period" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
+                    <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
                     <Tooltip />
                     <Legend />
                     <Line
                       type="monotone"
                       dataKey="actual"
-                      name={`Actual (${fcResp.metric_column})`}
-                      stroke="#38bdf8"
-                      strokeWidth={2}
+                      name={`Past (${fcResp.metric_column})`}
+                      stroke={DESIGN_TOKENS.chartPalette[1]}
+                      strokeWidth={2.5}
                       dot={{ r: 2.5 }}
                       isAnimationActive={false}
                     />
                     <Line
                       type="monotone"
                       dataKey="forecast"
-                      name={`Forecast (${fcResp.champion_model})`}
-                      stroke="#818cf8"
-                      strokeWidth={2.5}
+                      name="Predicted"
+                      stroke={DESIGN_TOKENS.chartPalette[0]}
+                      strokeWidth={2.8}
                       dot={{ r: 3 }}
                       isAnimationActive={false}
                     />
                     <Line
                       type="monotone"
                       dataKey="upper_95"
-                      name="Upper 95%"
-                      stroke="#94a3b8"
+                      name="High estimate"
+                      stroke={DESIGN_TOKENS.chartPalette[2]}
                       strokeDasharray="4 4"
                       dot={false}
                       isAnimationActive={false}
@@ -358,8 +362,8 @@ export default function ForecastingPage() {
                     <Line
                       type="monotone"
                       dataKey="lower_95"
-                      name="Lower 95%"
-                      stroke="#94a3b8"
+                      name="Low estimate"
+                      stroke={DESIGN_TOKENS.chartPalette[2]}
                       strokeDasharray="4 4"
                       dot={false}
                       isAnimationActive={false}
@@ -370,65 +374,63 @@ export default function ForecastingPage() {
             </CardContent>
           </Card>
 
+          {/* Technical details (error leaderboard & skipped models) hidden by default */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Model Accuracy Leaderboard (Holdout Evaluation)</CardTitle>
-              <CardDescription>
-                Evaluated strictly out-of-sample on future holdout folds. Lowest RMSE selects champion.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border bg-muted/50 text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">Model</th>
-                      <th className="px-3 py-2 font-medium">MAE</th>
-                      <th className="px-3 py-2 font-medium">RMSE</th>
-                      <th className="px-3 py-2 font-medium">sMAPE (%)</th>
-                      <th className="px-3 py-2 font-medium">Safe MAPE (%)</th>
-                      <th className="px-3 py-2 font-medium">Folds</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
-                    {fcResp.model_metrics.map((m) => (
-                      <tr key={m.model_name} className={m.is_champion ? "bg-indigo-500/10" : ""}>
-                        <td className="px-3 py-2 font-medium">
-                          {m.model_name}{" "}
-                          {m.is_champion && (
-                            <Badge variant="primary" className="ml-1 text-[10px]">
-                              Champion
-                            </Badge>
-                          )}
-                        </td>
-                        <td className="px-3 py-2">{m.mae.toLocaleString()}</td>
-                        <td className="px-3 py-2">{m.rmse.toLocaleString()}</td>
-                        <td className="px-3 py-2">{m.smape.toFixed(2)}%</td>
-                        <td className="px-3 py-2">
-                          {m.safe_mape !== null && m.safe_mape !== undefined
-                            ? `${m.safe_mape.toFixed(2)}%`
-                            : "N/A (zero actuals)"}
-                        </td>
-                        <td className="px-3 py-2">{m.folds_evaluated}</td>
+            <button
+              type="button"
+              onClick={() => setShowTech((v) => !v)}
+              className="flex w-full items-center justify-between p-5 text-left"
+            >
+              <span className="font-display text-sm font-bold text-foreground">
+                Technical details (model accuracy scores)
+              </span>
+              {showTech ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+            {showTech && (
+              <CardContent className="space-y-4 border-t border-border pt-4">
+                <p className="text-xs text-muted-foreground">{fcResp.leakage_check_note}</p>
+                <div className="overflow-x-auto rounded-xl border border-border">
+                  <table className="font-tech w-full text-left text-xs">
+                    <thead className="border-b border-border bg-muted/60 text-muted-foreground">
+                      <tr>
+                        <th className="px-3 py-2 font-medium">Method</th>
+                        <th className="px-3 py-2 font-medium">MAE</th>
+                        <th className="px-3 py-2 font-medium">RMSE</th>
+                        <th className="px-3 py-2 font-medium">sMAPE (%)</th>
+                        <th className="px-3 py-2 font-medium">Safe MAPE (%)</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {fcResp.skipped_models.length > 0 && (
-                <div className="space-y-1 rounded-lg border border-border/70 bg-muted/20 p-3 text-xs">
-                  <p className="font-semibold text-muted-foreground">
-                    Skipped Models (Minimum History / Suitability Checks)
-                  </p>
-                  {fcResp.skipped_models.map((sk) => (
-                    <p key={sk.model_name} className="text-muted-foreground">
-                      <span className="font-medium text-foreground">{sk.model_name}:</span> {sk.reason}
-                    </p>
-                  ))}
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {fcResp.model_metrics.map((m) => (
+                        <tr key={m.model_name} className={m.is_champion ? "bg-primary/10" : ""}>
+                          <td className="px-3 py-2 font-semibold">
+                            {m.model_name} {m.is_champion && "(Winner)"}
+                          </td>
+                          <td className="px-3 py-2">{m.mae.toLocaleString()}</td>
+                          <td className="px-3 py-2">{m.rmse.toLocaleString()}</td>
+                          <td className="px-3 py-2">{m.smape.toFixed(2)}%</td>
+                          <td className="px-3 py-2">
+                            {m.safe_mape !== null && m.safe_mape !== undefined
+                              ? `${m.safe_mape.toFixed(2)}%`
+                              : "N/A"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              )}
-            </CardContent>
+                {fcResp.skipped_models.length > 0 && (
+                  <div className="space-y-1 rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground">
+                    <p className="font-semibold text-foreground">Skipped methods:</p>
+                    {fcResp.skipped_models.map((sk) => (
+                      <p key={sk.model_name}>
+                        <strong>{sk.model_name}:</strong> {sk.reason}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            )}
           </Card>
         </>
       )}

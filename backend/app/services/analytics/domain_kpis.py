@@ -54,18 +54,32 @@ def _pick_primary_date(columns: list[ColumnProfile], requested_date: Optional[st
     return None
 
 
-def _pick_numeric_measures(columns: list[ColumnProfile]) -> list[ColumnProfile]:
+def _measure_priority(col: ColumnProfile) -> tuple[int, str]:
+    name_l = col.name.lower()
+    if "sales" in name_l or "revenue" in name_l:
+        return (0, name_l)
+    if col.semantic_role == "revenue":
+        return (1, name_l)
+    if "profit" in name_l or col.semantic_role == "profit":
+        return (2, name_l)
+    if "price" in name_l or col.semantic_role == "price":
+        return (3, name_l)
+    if "cost" in name_l or col.semantic_role == "cost":
+        return (4, name_l)
+    if "quantity" in name_l or "qty" in name_l or col.semantic_role == "quantity":
+        return (8, name_l)
     role_priority = {
-        "revenue": 0,
-        "profit": 1,
-        "cost": 2,
-        "price": 3,
-        "measure": 4,
-        "quantity": 5,
+        "measure": 5,
         "rating": 6,
         "duration": 7,
-        "discount": 8,
+        "discount": 9,
+        "target": 10,
     }
+    return (role_priority.get(col.semantic_role, 6), name_l)
+
+
+def _pick_numeric_measures(columns: list[ColumnProfile]) -> list[ColumnProfile]:
+    """Rank measures: sales/revenue first, then profit, price, cost, other measures, quantity last."""
     numeric = [
         c
         for c in columns
@@ -73,7 +87,7 @@ def _pick_numeric_measures(columns: list[ColumnProfile]) -> list[ColumnProfile]:
         and c.physical_type in {"integer", "float", "currency", "percentage"}
         and c.semantic_role not in {"entity_id", "transaction_id", "date"}
     ]
-    numeric.sort(key=lambda c: role_priority.get(c.semantic_role, 99))
+    numeric.sort(key=_measure_priority)
     return numeric
 
 

@@ -35,6 +35,8 @@ class QueryPlan(BaseModel):
     chart_type: Literal["none", "bar", "line", "table"] = "none"
     explanation: str = ""
     required_roles: list[str] = Field(default_factory=list)
+    matched_note: Optional[str] = None
+    alternative_columns: list[str] = Field(default_factory=list)
 
 
 class AskRequest(BaseModel):
@@ -72,5 +74,8 @@ class AskResponse(BaseModel):
     available: bool = True
     unavailable_reason: Optional[str] = None
     required_roles: list[str] = Field(default_factory=list)
+    matched_note: Optional[str] = None
+    alternative_columns: list[str] = Field(default_factory=list)
+    fallback_notice: Optional[str] = None
     follow_up_context: dict[str, Any] = Field(default_factory=dict)
     meta: AuditMetadata

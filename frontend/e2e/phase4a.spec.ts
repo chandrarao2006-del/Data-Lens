@@ -11,7 +11,7 @@ test.describe("Phase 4a: Adaptive KPIs, Global Filters & Audit Popovers", () => 
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -30,17 +30,17 @@ test.describe("Phase 4a: Adaptive KPIs, Global Filters & Audit Popovers", () => 
       mimeType: "text/csv",
       buffer: Buffer.from(csvText, "utf-8"),
     });
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "Analytics" }).click();
+    await page.getByRole("link", { name: "Charts & Numbers" }).first().click();
     await expect(page).toHaveURL(/\/app\/analytics$/);
 
     // Verify dataset's own max date is used as Latest
-    await expect(page.getByText("Latest in dataset:")).toBeVisible({
+    await expect(page.getByText("Latest date in file:")).toBeVisible({
       timeout: 15000,
     });
     await expect(page.getByText("2022-03-20")).toBeVisible();
@@ -64,11 +64,10 @@ test.describe("Phase 4a: Adaptive KPIs, Global Filters & Audit Popovers", () => 
     await expect(page.getByText("200.00").first()).toBeVisible();
     await expect(page.getByText("40.00")).toBeVisible();
 
-    // Open "How this was calculated" popover on Total Sales card
-    const totalSalesCard = page.locator("div").filter({ hasText: /^Total Sales/ }).first();
-    await totalSalesCard
-      .getByRole("button", { name: "How this was calculated" })
-      .first()
+    // Open "How was this calculated?" popover on Total Sales card (index 3: Overview=0, Filtered Records=1, Unique Order_ID=2, Total Sales=3)
+    await page
+      .getByRole("button", { name: "How was this calculated?" })
+      .nth(3)
       .click();
     await expect(
       page.getByRole("dialog", { name: "Calculation audit for Total Sales" })

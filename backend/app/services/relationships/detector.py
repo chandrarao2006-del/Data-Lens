@@ -227,6 +227,8 @@ def detect_session_relationships(session_id: str) -> RelationshipsInspectRespons
             for j in range(i + 1, len(tables)):
                 left_tbl = tables[i]
                 right_tbl = tables[j]
+                if left_tbl.table_id == right_tbl.table_id:
+                    continue
                 left_pq = paths["processed"] / f"{left_tbl.table_id}.parquet"
                 right_pq = paths["processed"] / f"{right_tbl.table_id}.parquet"
 

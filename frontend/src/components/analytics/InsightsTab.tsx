@@ -30,8 +30,8 @@ export function InsightsTab({ sessionId, tableId, filters }: InsightsTabProps) {
     return (
       <Card>
         <CardContent className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Evaluating role-gated Smart Insights...
+          <Loader2 className="h-4 w-4 animate-spin text-accent-text" />
+          Looking for helpful patterns in your data...
         </CardContent>
       </Card>
     );
@@ -41,9 +41,9 @@ export function InsightsTab({ sessionId, tableId, filters }: InsightsTabProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Lightbulb className="h-4 w-4 text-primary" />
-          <h2 className="text-base font-semibold">
-            Smart Insights ({data.insights.length})
+          <Lightbulb className="h-4 w-4 text-accent-text" />
+          <h2 className="font-display text-base font-bold">
+            Key Findings ({data.insights.length})
           </h2>
         </div>
         <HowCalculatedPopover

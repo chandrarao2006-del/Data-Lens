@@ -11,7 +11,7 @@ test.describe("Phase 7: Forecasting & Entity Intelligence / ML Studio", () => {
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -36,19 +36,22 @@ test.describe("Phase 7: Forecasting & Entity Intelligence / ML Studio", () => {
       mimeType: "text/csv",
       buffer: Buffer.from(rows.join("\n"), "utf-8"),
     });
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    // Forecasting Studio
-    await page.getByRole("link", { name: "Forecasting" }).click();
+    // Future Prediction
+    await page.getByRole("link", { name: "Future Prediction" }).click();
     await expect(page).toHaveURL(/\/app\/forecasting$/);
-    await expect(
-      page.getByText("Model Accuracy Leaderboard (Holdout Evaluation)")
-    ).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText("Estimates, not guarantees").first()).toBeVisible();
+    await expect(page.getByText("Predicted sales")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByText(/Estimates, not guarantees/).first()).toBeVisible();
+    await page
+      .getByRole("button", { name: /Technical details \(model accuracy scores\)/i })
+      .click();
     await expect(page.getByText("linear_trend").first()).toBeVisible();
 
     await page.screenshot({
@@ -56,24 +59,26 @@ test.describe("Phase 7: Forecasting & Entity Intelligence / ML Studio", () => {
       fullPage: true,
     });
 
-    // Entity Intelligence & ML Studio
-    await page.getByRole("link", { name: "Entity Intelligence" }).click();
+    // Customers
+    await page.getByRole("link", { name: "Customers" }).click();
     await expect(page).toHaveURL(/\/app\/entities$/);
-    await expect(page.getByText("RFM Segmentation")).toBeVisible({
+    await expect(
+      page.getByRole("heading", { name: /Customer Groups/ })
+    ).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByText("Monthly Cohort Retention")).toBeVisible();
+    await expect(page.getByText("Monthly Return Visits")).toBeVisible();
 
     await page.screenshot({
       path: "test-results/phase7-entities.png",
       fullPage: true,
     });
 
-    await page.getByRole("button", { name: /ML Studio/i }).click();
+    await page.getByRole("button", { name: /Similar Groups/i }).click();
     await expect(
-      page.getByText("Silhouette-Selected K-Means & 2D PCA")
+      page.getByText("Automatic Groups Map")
     ).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText(/Chosen k =/)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Found \d+ groups/)).toBeVisible({ timeout: 15000 });
 
     await page.screenshot({
       path: "test-results/phase7-ml.png",

@@ -1,4 +1,7 @@
-import { CheckCircle2, Lock, Sparkles } from "lucide-react";
+"use client";
+
+import * as React from "react";
+import { CheckCircle2, ChevronDown, ChevronUp, Lock, Sparkles } from "lucide-react";
 import type { CapabilityMatrix, DomainDetection } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -15,32 +18,22 @@ interface CapabilityCardProps {
 }
 
 export function CapabilityCard({ capabilities, domain }: CapabilityCardProps) {
+  const [showTech, setShowTech] = React.useState(false);
+
   return (
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
+            <Sparkles className="h-4 w-4 text-accent-text" />
             <CardTitle>What can Data Lens do with this file?</CardTitle>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant={domain.user_overridden ? "primary" : "secondary"}>
-              {domain.label} ({Math.round(domain.confidence * 100)}%)
-            </Badge>
-            <Badge variant={capabilities.tier_1_ready ? "secondary" : "outline"}>
-              Tier 1
-            </Badge>
-            <Badge variant={capabilities.tier_2_ready ? "secondary" : "outline"}>
-              Tier 2
-            </Badge>
-            <Badge variant={capabilities.tier_3_ready ? "secondary" : "outline"}>
-              Tier 3
-            </Badge>
-          </div>
+          <Badge variant="primary">
+            Looks like: {domain.label}
+          </Badge>
         </div>
         <CardDescription>
-          Adaptive capabilities unlocked strictly from your dataset&apos;s detected types
-          and semantic roles.
+          Features turn on automatically based on the columns inside your spreadsheet.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -48,35 +41,52 @@ export function CapabilityCard({ capabilities, domain }: CapabilityCardProps) {
           {capabilities.modules.map((mod) => (
             <div
               key={mod.module_id}
-              title={`Requires: ${mod.requires.join(", ")}`}
-              className="flex flex-col justify-between rounded-lg border border-border bg-background/50 p-3.5"
+              className="flex flex-col justify-between rounded-xl border border-border bg-background p-3.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2">
                   {mod.enabled ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                   ) : (
                     <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   )}
                   <div>
-                    <p className="text-sm font-medium leading-snug">{mod.label}</p>
+                    <p className="text-sm font-semibold leading-snug">{mod.label}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{mod.reason}</p>
                   </div>
                 </div>
-                <Badge variant={mod.enabled ? "secondary" : "outline"} className="shrink-0 text-[10px]">
-                  {mod.enabled ? "Ready" : "Locked"}
+                <Badge variant={mod.enabled ? "success" : "outline"} className="shrink-0 text-[11px]">
+                  {mod.enabled ? "Ready" : "Needs column"}
                 </Badge>
-              </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                <span className="font-medium">Requires:</span>
-                {mod.requires.map((req) => (
-                  <Badge key={req} variant="outline" className="text-[10px]">
-                    {req}
-                  </Badge>
-                ))}
               </div>
             </div>
           ))}
+        </div>
+
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowTech((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-text hover:underline"
+          >
+            {showTech ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            Technical details (readiness tiers &amp; required roles)
+          </button>
+          {showTech && (
+            <div className="font-tech mt-2 space-y-2 rounded-xl border border-border bg-background p-3 text-xs text-muted-foreground">
+              <div className="flex flex-wrap gap-2">
+                <Badge variant={capabilities.tier_1_ready ? "success" : "outline"}>Tier 1</Badge>
+                <Badge variant={capabilities.tier_2_ready ? "success" : "outline"}>Tier 2</Badge>
+                <Badge variant={capabilities.tier_3_ready ? "success" : "outline"}>Tier 3</Badge>
+                <span>Domain confidence: {Math.round(domain.confidence * 100)}%</span>
+              </div>
+              {capabilities.modules.map((mod) => (
+                <p key={mod.module_id}>
+                  {mod.label}: requires [{mod.requires.join(", ")}]
+                </p>
+              ))}
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

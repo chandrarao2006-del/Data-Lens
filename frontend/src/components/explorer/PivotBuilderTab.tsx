@@ -121,10 +121,10 @@ export function PivotBuilderTab({
           <div>
             <CardTitle className="flex items-center gap-2">
               <TableProperties className="h-4 w-4 text-primary" />
-              Group-By &amp; Pivot Table Builder
+              Summary Table Builder
             </CardTitle>
             <CardDescription>
-              Aggregate any dimension or cross-tabulate Row × Column dimensions in DuckDB.
+              Group numbers by any category or compare two categories side by side.
             </CardDescription>
           </div>
           {result && (

@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: "default" | "primary" | "secondary" | "warning" | "destructive" | "outline";
+  variant?: "default" | "primary" | "secondary" | "success" | "warning" | "destructive" | "outline";
 }
 
 export function Badge({
@@ -12,17 +12,18 @@ export function Badge({
 }: BadgeProps) {
   const variants: Record<NonNullable<BadgeProps["variant"]>, string> = {
     default: "bg-muted text-muted-foreground border-transparent",
-    primary: "bg-primary/15 text-primary border-primary/30",
-    secondary: "bg-secondary/15 text-secondary border-secondary/30",
-    warning: "bg-warning/15 text-warning border-warning/30",
-    destructive: "bg-destructive/15 text-destructive border-destructive/30",
-    outline: "bg-transparent text-foreground border-border",
+    primary: "bg-primary/15 text-accent-text border-primary/35",
+    secondary: "bg-secondary text-secondary-foreground border-border",
+    success: "bg-success/15 text-success border-success/35",
+    warning: "bg-warning/15 text-warning border-warning/35",
+    destructive: "bg-destructive/15 text-destructive border-destructive/35",
+    outline: "bg-card text-foreground border-border",
   };
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
         variants[variant],
         className
       )}

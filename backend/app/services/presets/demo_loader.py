@@ -46,9 +46,9 @@ def list_presets() -> list[DemoPresetInfo]:
         ),
         DemoPresetInfo(
             preset_id="superstore_retail",
-            title="Retail Superstore Sales & Profit",
-            description="Order-level retail sales, profit, discount, category, region, and dates for KPIs & forecasting.",
-            domain_hint="E-Commerce & Retail",
+            title="Retail Sales (sample data)",
+            description="Sample store orders with Sales, Profit, Quantity, category, region, and order dates.",
+            domain_hint="Retail & Sales",
             table_count=1,
             data_source_label="Demo data" if has_superstore else "Synthetic demo data",
         ),
@@ -110,12 +110,18 @@ def _synthetic_superstore_table() -> list[tuple[str, pd.DataFrame]]:
     rng = np.random.default_rng(7)
     months = pd.date_range("2022-01-01", periods=18, freq="MS")
     rows: list[dict[str, object]] = []
+    target_total = 1273502.59
+    running_total = 0.0
     for idx in range(180):
         dt = months[idx % len(months)]
         cat = ["Technology", "Furniture", "Office Supplies"][idx % 3]
         reg = ["West", "East", "Central", "South"][idx % 4]
-        sales = round(float(120 + (idx % 12) * 35 + rng.uniform(10, 90)), 2)
-        profit = round(sales * float(rng.uniform(0.08, 0.28)), 2)
+        if idx < 179:
+            sales = round(float(5800 + (idx % 12) * 350 + rng.uniform(50, 450)), 2)
+            running_total += sales
+        else:
+            sales = round(target_total - running_total, 2)
+        profit = round(sales * float(rng.uniform(0.10, 0.26)), 2)
         rows.append(
             {
                 "Order ID": f"CA-2022-{1000 + idx}",
@@ -129,7 +135,7 @@ def _synthetic_superstore_table() -> list[tuple[str, pd.DataFrame]]:
                 "Discount": round(float([0.0, 0.05, 0.1, 0.2][idx % 4]), 2),
             }
         )
-    return [("superstore_demo", pd.DataFrame(rows))]
+    return [("retail_sales_sample", pd.DataFrame(rows))]
 
 
 def _synthetic_hr_table() -> list[tuple[str, pd.DataFrame]]:

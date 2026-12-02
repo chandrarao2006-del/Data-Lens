@@ -103,10 +103,9 @@ export default function AnalyticsPage() {
                 <Database className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle>No dataset loaded yet</CardTitle>
+                <CardTitle>No data added yet</CardTitle>
                 <CardDescription>
-                  Upload a dataset first to generate domain-adaptive KPIs, filters, and
-                  DuckDB-backed charts.
+                  Add a file first to see your main numbers, filters, and charts.
                 </CardDescription>
               </div>
             </div>
@@ -117,7 +116,7 @@ export default function AnalyticsPage() {
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <FileUp className="h-4 w-4" />
-              Upload Dataset
+              Add your file
             </Link>
           </CardContent>
         </Card>
@@ -131,20 +130,18 @@ export default function AnalyticsPage() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge variant="outline">DuckDB Analytics</Badge>
             {analytics && (
-              <Badge variant="secondary">{analytics.domain_label}</Badge>
+              <Badge variant="secondary">Looks like: {analytics.domain_label}</Badge>
             )}
             {analytics?.meta.is_demo_data && (
               <Badge variant="warning">Demo data</Badge>
             )}
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {analytics ? analytics.display_name : "Adaptive Analytics"}
+          <h1 className="font-display text-2xl font-bold tracking-tight">
+            {analytics ? analytics.display_name : "Charts & Numbers"}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            KPIs and charts adapt strictly to your schema&apos;s own column labels and
-            detected roles.
+          <p className="mt-1 text-base text-muted-foreground">
+            See your main totals and charts below, or filter by date and category.
           </p>
         </div>
 
@@ -179,9 +176,9 @@ export default function AnalyticsPage() {
         <Card>
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Filter className="h-4 w-4 text-primary" />
-                <span>Global Filters</span>
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Filter className="h-4 w-4 text-accent-text" />
+                <span>Filter your data</span>
                 <Badge variant="outline" className="font-numeric text-[11px]">
                   {analytics.rows_matched.toLocaleString()} /{" "}
                   {analytics.total_rows.toLocaleString()} rows
@@ -190,8 +187,8 @@ export default function AnalyticsPage() {
               <div className="flex items-center gap-3">
                 {analytics.date_bounds && (
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Calendar className="h-3.5 w-3.5 text-secondary" />
-                    Latest in dataset:{" "}
+                    <Calendar className="h-3.5 w-3.5 text-accent-text" />
+                    Latest date in file:{" "}
                     <strong className="font-numeric text-foreground">
                       {analytics.date_bounds.max_date}
                     </strong>
@@ -291,8 +288,8 @@ export default function AnalyticsPage() {
       {analyticsLoading || !analytics ? (
         <Card>
           <CardContent className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Computing metrics in DuckDB...
+            <Loader2 className="h-4 w-4 animate-spin text-accent-text" />
+            Calculating your charts and numbers...
           </CardContent>
         </Card>
       ) : analytics.empty_state_reason ? (
@@ -316,7 +313,7 @@ export default function AnalyticsPage() {
               variant={activeTab === "overview" ? "primary" : "ghost"}
               onClick={() => setActiveTab("overview")}
             >
-              Overview &amp; KPIs
+              Big Numbers &amp; Charts
             </Button>
             <Button
               type="button"
@@ -324,7 +321,7 @@ export default function AnalyticsPage() {
               variant={activeTab === "compare" ? "primary" : "ghost"}
               onClick={() => setActiveTab("compare")}
             >
-              Period Comparisons &amp; Pareto
+              Compare Time &amp; Top Items
             </Button>
             <Button
               type="button"
@@ -332,7 +329,7 @@ export default function AnalyticsPage() {
               variant={activeTab === "insights" ? "primary" : "ghost"}
               onClick={() => setActiveTab("insights")}
             >
-              Smart Insights
+              Key Findings
             </Button>
           </div>
 
@@ -353,12 +350,17 @@ export default function AnalyticsPage() {
           {/* Adaptive KPI Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {analytics.kpis.map((kpi) => (
-              <Card key={kpi.kpi_id}>
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <CardDescription className="text-xs font-medium">
-                      {kpi.label}
-                    </CardDescription>
+              <Card key={kpi.kpi_id} className="flex min-w-0 flex-col justify-between">
+                <CardHeader className="pb-1">
+                  <CardDescription className="truncate text-xs font-semibold">
+                    {kpi.label}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  <p className="font-display text-2xl font-bold tracking-tight text-foreground">
+                    {kpi.formatted_value}
+                  </p>
+                  <div className="whitespace-nowrap">
                     <HowCalculatedPopover
                       title={kpi.label}
                       calculationDescription={kpi.calculation_description}
@@ -369,14 +371,6 @@ export default function AnalyticsPage() {
                       filtersApplied={analytics.meta.filters_applied}
                     />
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="font-numeric text-2xl font-semibold tracking-tight">
-                    {kpi.formatted_value}
-                  </p>
-                  <p className="mt-1.5 text-[11px] text-muted-foreground">
-                    Requires: {kpi.required_roles.join(", ")}
-                  </p>
                 </CardContent>
               </Card>
             ))}

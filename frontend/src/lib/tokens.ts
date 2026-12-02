@@ -1,12 +1,39 @@
 export const DESIGN_TOKENS = {
-  accents: {
-    primary: "#6366F1", // Indigo/Violet
-    secondary: "#14B8A6", // Teal
-    warning: "#F59E0B", // Amber (warnings only)
-    danger: "#EF4444", // Red (errors only)
+  light: {
+    pageBackground: "#F5EBDD",
+    cardSurface: "#FBF5EC",
+    border: "#E6D5BD",
+    primary: "#E8742A",
+    primaryHover: "#CF5F18",
+    primaryText: "#3B2A1E",
+    accentLinkText: "#B94E0F",
+    headingText: "#3B2A1E",
+    mutedText: "#7A6652",
+    success: "#2E7D4F",
+    warning: "#B96B0F",
+    error: "#B83B2E",
   },
+  dark: {
+    pageBackground: "#1C130D",
+    cardSurface: "#261B13",
+    border: "#3D2C20",
+    primary: "#E8742A",
+    primaryHover: "#CF5F18",
+    primaryText: "#3B2A1E",
+    accentLinkText: "#F49556",
+    headingText: "#F5EBDD",
+    mutedText: "#B8A38E",
+    success: "#58B37C",
+    warning: "#E69B3A",
+    error: "#E56B5E",
+  },
+  // Maximum 4 harmonious chart colours: Orange -> Deep Brown -> Warm Sand -> Muted Teal
+  chartPalette: ["#E8742A", "#6E472B", "#C89F6E", "#3E8279"] as const,
+  chartGridStroke: "rgba(122, 102, 82, 0.22)",
+  chartAxisText: "#6A5440",
   typography: {
-    sans: "Inter",
+    heading: "Poppins",
+    body: "Nunito Sans",
     mono: "JetBrains Mono",
   },
   spacing: {

@@ -52,33 +52,35 @@ def _build_deterministic_answer(
     if not rows:
         return f"No matching records were found for this query ({calc_desc})."
 
+    base_ans = f"Found {len(rows)} results from your data."
     if plan.intent == "metric_summary":
         r = rows[0]
         if "total_value" in r and plan.metric_column:
-            return (
-                f"Across {r['row_count']:,} matching rows, {plan.metric_column} totals "
+            base_ans = (
+                f"Across {r['row_count']:,} rows, total {plan.metric_column} is "
                 f"{_format_num(r['total_value'])} (average {_format_num(r['avg_value'])}, "
-                f"range {_format_num(r['min_value'])} to {_format_num(r['max_value'])})."
+                f"from {_format_num(r['min_value'])} up to {_format_num(r['max_value'])})."
             )
-        return f"There are {r.get('row_count', 0):,} matching rows."
-
-    if plan.intent in {"groupby_aggregate", "top_n"} and len(columns) >= 2:
+        else:
+            base_ans = f"There are {r.get('row_count', 0):,} matching rows."
+    elif plan.intent in {"groupby_aggregate", "top_n"} and len(columns) >= 2:
         dim_col, val_col = columns[0], columns[1]
         preview = ", ".join(
             f"{row.get(dim_col)} ({_format_num(row.get(val_col))})" for row in rows[:5]
         )
-        return f"Computed {val_col} grouped by {dim_col} (top {len(rows)}): {preview}."
-
-    if plan.intent == "time_trend" and len(columns) >= 2:
+        base_ans = f"Here is {val_col} by {dim_col} (top {len(rows)}): {preview}."
+    elif plan.intent == "time_trend" and len(columns) >= 2:
         val_col = columns[1]
         first = rows[0]
         last = rows[-1]
-        return (
-            f"Computed {len(rows)} {plan.time_grain} periods from {first['period']} "
-            f"({_format_num(first[val_col])}) to {last['period']} ({_format_num(last[val_col])})."
+        base_ans = (
+            f"Across {len(rows)} {plan.time_grain} periods, {val_col} went from "
+            f"{_format_num(first[val_col])} ({first['period']}) to {_format_num(last[val_col])} ({last['period']})."
         )
 
-    return f"Returned {len(rows)} rows using verified DuckDB calculation."
+    if plan.matched_note:
+        return f"{plan.matched_note} {base_ans}"
+    return base_ans
 
 
 def get_suggestions(session_id: str, table_id: str) -> SuggestionsResponse:
@@ -109,6 +111,7 @@ def ask_data_lens(session_id: str, table_id: str, req: AskRequest) -> AskRespons
     provider = GeminiProvider(settings)
     mode: Literal["gemini", "builtin"] = "gemini" if provider.is_configured() else "builtin"
     ai_label: Literal["AI mode", "Built-in mode"] = "AI mode" if mode == "gemini" else "Built-in mode"
+    fallback_notice: str | None = None
 
     plan: QueryPlan | None = None
     if mode == "gemini":
@@ -117,6 +120,7 @@ def ask_data_lens(session_id: str, table_id: str, req: AskRequest) -> AskRespons
             # Graceful operational fallback if Gemini API call failed/unavailable
             mode = "builtin"
             ai_label = "Built-in mode"
+            fallback_notice = "Could not reach Gemini AI right now, so we switched to built-in mode."
 
     if plan is None:
         plan = build_rule_based_query_plan(req.question, profile, follow_ctx)
@@ -142,6 +146,9 @@ def ask_data_lens(session_id: str, table_id: str, req: AskRequest) -> AskRespons
             available=False,
             unavailable_reason=plan.explanation,
             required_roles=plan.required_roles,
+            matched_note=plan.matched_note,
+            alternative_columns=plan.alternative_columns,
+            fallback_notice=fallback_notice,
             follow_up_context=follow_ctx,
             meta=AuditMetadata(
                 session_id=session_id,
@@ -397,6 +404,9 @@ def ask_data_lens(session_id: str, table_id: str, req: AskRequest) -> AskRespons
         columns=col_names,
         rows=rows_out,
         available=True,
+        matched_note=plan.matched_note,
+        alternative_columns=plan.alternative_columns,
+        fallback_notice=fallback_notice,
         follow_up_context=new_ctx,
         meta=AuditMetadata(
             session_id=session_id,

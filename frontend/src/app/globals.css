@@ -3,66 +3,94 @@
 @tailwind utilities;
 
 @layer base {
+  /* Default Light & Warm Beige + Orange Theme */
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 239 84% 60%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 173 80% 36%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 214 32% 91%;
-    --muted-foreground: 215 16% 44%;
-    --accent: 214 32% 94%;
-    --accent-foreground: 222 47% 11%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 222 47% 11%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 88%;
-    --input: 214 32% 88%;
-    --ring: 239 84% 60%;
-    --radius: 0.625rem;
+    --background: 35 55% 91%;         /* #F5EBDD Warm Beige */
+    --foreground: 25 33% 17%;         /* #3B2A1E Deep Brown */
+    --card: 36 65% 96%;               /* #FBF5EC Cream */
+    --card-foreground: 25 33% 17%;    /* #3B2A1E Deep Brown */
+    --popover: 36 65% 97%;            /* Cream */
+    --popover-foreground: 25 33% 17%;
+    --primary: 23 80% 54%;            /* #E8742A Brand Orange */
+    --primary-hover: 23 79% 45%;      /* #CF5F18 Darker Orange Hover */
+    --primary-foreground: 25 33% 17%; /* #3B2A1E Dark Brown Text on Orange */
+    --accent-text: 22 85% 39%;        /* #B94E0F High-Contrast Orange for Small Links/Text */
+    --secondary: 34 45% 84%;          /* Soft Warm Sand */
+    --secondary-foreground: 25 33% 17%;
+    --muted: 35 42% 86%;              /* Soft Beige Mute */
+    --muted-foreground: 30 20% 40%;   /* #7A6652 Warm Grey-Brown */
+    --accent: 35 48% 88%;             /* Hover Beige Tint */
+    --accent-foreground: 25 33% 17%;
+    --success: 145 46% 34%;           /* #2E7D4F Muted Green (status only) */
+    --warning: 33 85% 39%;            /* #B96B0F Warm Amber (status only) */
+    --warning-foreground: 25 33% 17%;
+    --destructive: 6 60% 45%;         /* #B83B2E Soft Red (errors only) */
+    --destructive-foreground: 36 65% 97%;
+    --border: 35 45% 82%;             /* #E6D5BD Soft Beige Border */
+    --input: 35 45% 82%;
+    --ring: 23 80% 54%;
+    --radius: 0.75rem;
   }
 
+  /* Optional Warm Dark Brown Theme (never blue or navy) */
   .dark {
-    --background: 222 47% 7%;
-    --foreground: 210 40% 96%;
-    --card: 222 41% 10%;
-    --card-foreground: 210 40% 96%;
-    --popover: 222 41% 11%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 239 84% 67%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 173 72% 42%;
-    --secondary-foreground: 222 47% 7%;
-    --muted: 217 33% 15%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 16%;
-    --accent-foreground: 210 40% 96%;
-    --warning: 38 92% 52%;
-    --warning-foreground: 222 47% 7%;
-    --destructive: 0 75% 58%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 239 84% 67%;
+    --background: 24 39% 8%;          /* #1C130D Espresso Brown */
+    --foreground: 35 55% 91%;         /* #F5EBDD Warm Beige */
+    --card: 25 33% 11%;               /* #261B13 Dark Roast Cream */
+    --card-foreground: 35 55% 91%;
+    --popover: 25 33% 13%;
+    --popover-foreground: 35 55% 91%;
+    --primary: 23 80% 54%;            /* #E8742A Brand Orange */
+    --primary-hover: 23 79% 45%;
+    --primary-foreground: 25 33% 17%; /* #3B2A1E Dark Brown on Orange */
+    --accent-text: 24 88% 65%;        /* #F49556 Warm Peach-Orange Text */
+    --secondary: 25 28% 18%;          /* Warm Cocoa Pill */
+    --secondary-foreground: 35 55% 91%;
+    --muted: 25 26% 16%;
+    --muted-foreground: 30 22% 64%;   /* #B8A38E Warm Taupe */
+    --accent: 25 28% 19%;
+    --accent-foreground: 35 55% 91%;
+    --success: 145 38% 52%;           /* #58B37C */
+    --warning: 34 78% 56%;            /* #E69B3A */
+    --warning-foreground: 24 39% 8%;
+    --destructive: 6 70% 63%;         /* #E56B5E */
+    --destructive-foreground: 24 39% 8%;
+    --border: 25 31% 18%;             /* #3D2C20 Warm Dark Border */
+    --input: 25 31% 18%;
+    --ring: 23 80% 54%;
   }
 
   * {
     @apply border-border;
   }
 
+  html {
+    font-size: 16px;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased selection:bg-primary/20 selection:text-foreground;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    @apply bg-background font-sans text-base leading-[1.6] text-foreground antialiased selection:bg-primary/25 selection:text-foreground;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-poppins), system-ui, sans-serif;
+    font-weight: 700;
   }
 }
 
+.font-display {
+  font-family: var(--font-poppins), system-ui, sans-serif;
+}
+
 .font-numeric {
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-tech {
   font-family: var(--font-jetbrains-mono), monospace;
   font-variant-numeric: tabular-nums;
 }

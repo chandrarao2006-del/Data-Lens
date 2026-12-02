@@ -268,7 +268,7 @@ export function CustomChartTab({
                     <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
                     <Tooltip />
                     <Legend />
-                    <Line type="monotone" dataKey={yKey} stroke={DESIGN_TOKENS.accents.primary} strokeWidth={2.2} />
+                    <Line type="monotone" dataKey={yKey} stroke={DESIGN_TOKENS.chartPalette[0]} strokeWidth={2.2} isAnimationActive={false} />
                   </LineChart>
                 ) : chartType === "area" ? (
                   <AreaChart data={chartResult.rows}>
@@ -280,9 +280,10 @@ export function CustomChartTab({
                     <Area
                       type="monotone"
                       dataKey={yKey}
-                      stroke={DESIGN_TOKENS.accents.primary}
-                      fill={DESIGN_TOKENS.accents.primary}
-                      fillOpacity={0.2}
+                      stroke={DESIGN_TOKENS.chartPalette[0]}
+                      fill={DESIGN_TOKENS.chartPalette[0]}
+                      fillOpacity={0.22}
+                      isAnimationActive={false}
                     />
                   </AreaChart>
                 ) : chartType === "scatter" ? (
@@ -291,7 +292,7 @@ export function CustomChartTab({
                     <XAxis type="number" dataKey={xCol} name={xCol} tick={{ fontSize: 11 }} />
                     <YAxis type="number" dataKey={yCol} name={yCol} tick={{ fontSize: 11 }} />
                     <Tooltip />
-                    <Scatter name={`${xCol} vs ${yCol}`} data={chartResult.rows} fill={DESIGN_TOKENS.accents.secondary} />
+                    <Scatter name={`${xCol} vs ${yCol}`} data={chartResult.rows} fill={DESIGN_TOKENS.chartPalette[1]} />
                   </ScatterChart>
                 ) : (
                   <BarChart data={chartResult.rows}>
@@ -300,7 +301,7 @@ export function CustomChartTab({
                     <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey={yKey} fill={DESIGN_TOKENS.accents.secondary} radius={[6, 6, 0, 0]} />
+                    <Bar dataKey={yKey} fill={DESIGN_TOKENS.chartPalette[0]} radius={[6, 6, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 )}
               </ResponsiveContainer>
@@ -313,8 +314,10 @@ export function CustomChartTab({
       {corrData && corrData.numeric_columns.length >= 2 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Pearson Correlation Matrix</CardTitle>
-            <CardDescription>{corrData.meta.calculation_description}</CardDescription>
+            <CardTitle className="text-base">What moves together</CardTitle>
+            <CardDescription>
+              Numbers near 1.00 or -1.00 mean two number columns rise or fall together.
+            </CardDescription>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="w-full text-left text-xs">

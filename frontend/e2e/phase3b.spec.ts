@@ -9,7 +9,7 @@ test.describe("Phase 3b: Cleaning Workbench & Exact Multi-Table Relationships", 
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -26,15 +26,15 @@ test.describe("Phase 3b: Cleaning Workbench & Exact Multi-Table Relationships", 
       mimeType: "text/csv",
       buffer: Buffer.from(dirtyCsv, "utf-8"),
     });
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 1 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "Inspect Profile & Quality" }).click();
+    await page.getByRole("link", { name: "Understand Data" }).first().click();
     await expect(page).toHaveURL(/\/app\/explorer$/);
-    await page.getByRole("button", { name: "Data Cleaning & Undo" }).click();
+    await page.getByRole("button", { name: "Clean & Undo" }).click();
 
     await expect(
       page.getByRole("heading", { name: "Interactive Cleaning Workbench" })
@@ -75,7 +75,7 @@ test.describe("Phase 3b: Cleaning Workbench & Exact Multi-Table Relationships", 
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
 
@@ -107,27 +107,27 @@ test.describe("Phase 3b: Cleaning Workbench & Exact Multi-Table Relationships", 
       },
     ]);
 
-    await page.getByRole("button", { name: "Inspect & Validate" }).click();
-    await page.getByRole("button", { name: "Process & Load Data" }).click();
+    await page.getByRole("button", { name: "Check file" }).click();
+    await page.getByRole("button", { name: "Load Data" }).click();
     await expect(page.getByText("Loaded 2 Table(s)")).toBeVisible({
       timeout: 15000,
     });
 
-    await page.getByRole("link", { name: "Relationships" }).click();
+    await page.getByRole("link", { name: "Connect Tables" }).click();
     await expect(page).toHaveURL(/\/app\/relationships$/);
 
-    await expect(page.getByText("1:N", { exact: true })).toBeVisible({
+    await expect(page.getByText("100% of values match (3 keys)")).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByText("3 overlap (100%)")).toBeVisible();
+    await expect(page.getByText("Click to select").first()).toBeVisible();
 
     await page
-      .getByRole("button", { name: "Execute Confirmed Join" })
+      .getByRole("button", { name: "Combine Tables" })
       .click();
-    await expect(page.getByText("Measure Totals Conserved")).toBeVisible({
+    await expect(page.getByText(/Created Combined Table:/)).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByText("Conserved", { exact: true })).toBeVisible();
+    await expect(page.getByText("Totals Stayed Accurate", { exact: true })).toBeVisible();
 
     await page.screenshot({
       path: "test-results/phase3b-relationships-join.png",

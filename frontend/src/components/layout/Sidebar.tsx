@@ -19,17 +19,18 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DataLensLogo } from "@/components/brand/DataLensLogo";
 import { useSessionStore } from "@/store/sessionStore";
 
 export const APP_NAV_ITEMS = [
-  { href: "/app", label: "Overview", icon: LayoutDashboard },
-  { href: "/app/upload", label: "Upload Dataset", icon: Upload },
-  { href: "/app/explorer", label: "Data Explorer", icon: Database },
-  { href: "/app/relationships", label: "Relationships", icon: GitBranch },
-  { href: "/app/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/app/entities", label: "Entity Intelligence", icon: Users },
-  { href: "/app/forecasting", label: "Forecasting", icon: TrendingUp },
-  { href: "/app/assistant", label: "AI Assistant", icon: MessageSquareText },
+  { href: "/app", label: "Home", icon: LayoutDashboard },
+  { href: "/app/upload", label: "Add Data", icon: Upload },
+  { href: "/app/explorer", label: "Understand Data", icon: Database },
+  { href: "/app/relationships", label: "Connect Tables", icon: GitBranch },
+  { href: "/app/analytics", label: "Charts & Numbers", icon: BarChart3 },
+  { href: "/app/entities", label: "Customers", icon: Users },
+  { href: "/app/forecasting", label: "Future Prediction", icon: TrendingUp },
+  { href: "/app/assistant", label: "Ask Questions", icon: MessageSquareText },
   { href: "/app/reports", label: "Reports", icon: FileSpreadsheet },
   { href: "/app/settings", label: "Settings", icon: Settings },
 ] as const;
@@ -40,35 +41,26 @@ export function Sidebar() {
 
   return (
     <aside
-      aria-label="Primary sidebar"
+      aria-label="Main navigation"
       className={cn(
-        "hidden h-screen flex-col border-r border-border bg-card/60 backdrop-blur-sm transition-all duration-200 md:flex",
+        "hidden h-screen flex-col border-r border-border bg-card transition-all duration-200 md:flex",
         sidebarCollapsed ? "w-[72px]" : "w-64"
       )}
     >
-      <div className="flex h-14 items-center justify-between border-b border-border px-4">
+      <div className="flex h-14 items-center justify-between border-b border-border px-3.5">
         <Link
           href="/"
-          className="flex items-center gap-2.5 overflow-hidden text-foreground"
+          className="flex items-center overflow-hidden text-foreground"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground font-semibold text-sm">
-            DL
-          </div>
-          {!sidebarCollapsed && (
-            <div className="flex flex-col leading-tight">
-              <span className="text-sm font-semibold tracking-tight">
-                Data Lens
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                Universal BI
-              </span>
-            </div>
-          )}
+          <DataLensLogo
+            variant={sidebarCollapsed ? "mark" : "full"}
+            size={30}
+          />
         </Link>
         <button
           type="button"
           onClick={toggleSidebar}
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={sidebarCollapsed ? "Expand menu" : "Collapse menu"}
           className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
         >
           {sidebarCollapsed ? (
@@ -93,9 +85,9 @@ export function Sidebar() {
               href={item.href}
               title={sidebarCollapsed ? item.label : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors",
                 active
-                  ? "bg-primary/15 text-primary"
+                  ? "bg-primary/20 text-accent-text"
                   : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 sidebarCollapsed && "justify-center px-2"
               )}
@@ -110,14 +102,14 @@ export function Sidebar() {
       <div className="border-t border-border p-2.5">
         <Link
           href="/"
-          title={sidebarCollapsed ? "Back to Landing" : undefined}
+          title={sidebarCollapsed ? "Welcome Page" : undefined}
           className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors",
+            "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-foreground transition-colors",
             sidebarCollapsed && "justify-center px-2"
           )}
         >
           <Home className="h-4 w-4 shrink-0" />
-          {!sidebarCollapsed && <span>Product Home</span>}
+          {!sidebarCollapsed && <span>Welcome Page</span>}
         </Link>
       </div>
     </aside>

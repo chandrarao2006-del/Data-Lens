@@ -11,12 +11,13 @@ test.describe("Phase 9: Demo Presets & Multi-Table Robustness Flow", () => {
     page.on("pageerror", (err) => consoleErrors.push(err.message));
 
     await page.goto("/app/upload");
-    await expect(page.getByText(/Session /).first()).toBeVisible({
+    await expect(page.getByText("Private Workspace").first()).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByText("Quick-Start Demo Datasets")).toBeVisible({
+    await expect(page.getByText("Try a sample file")).toBeVisible({
       timeout: 15000,
     });
+    await expect(page.getByText("Retail Sales (sample data)")).toBeVisible();
 
     await page.getByRole("button", { name: "Load Demo Dataset" }).first().click();
     await expect(page.getByText("Loaded 3 Table(s)")).toBeVisible({
@@ -28,7 +29,7 @@ test.describe("Phase 9: Demo Presets & Multi-Table Robustness Flow", () => {
       fullPage: true,
     });
 
-    await page.getByRole("link", { name: "Relationships" }).click();
+    await page.getByRole("link", { name: "Connect Tables" }).click();
     await expect(page).toHaveURL(/\/app\/relationships$/);
     await expect(page.getByText(/order_id/).first()).toBeVisible({
       timeout: 15000,

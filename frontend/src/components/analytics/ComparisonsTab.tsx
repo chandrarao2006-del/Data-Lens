@@ -32,8 +32,8 @@ export function ComparisonsTab({ sessionId, tableId, filters }: ComparisonsTabPr
     return (
       <Card>
         <CardContent className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Computing period comparisons, Pareto 80/20, and driver associations...
+          <Loader2 className="h-4 w-4 animate-spin text-accent-text" />
+          Comparing your newest time period with the one before...
         </CardContent>
       </Card>
     );
@@ -45,9 +45,9 @@ export function ComparisonsTab({ sessionId, tableId, filters }: ComparisonsTabPr
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle>Period-over-Period Comparison</CardTitle>
+              <CardTitle>Compare Recent Time Periods</CardTitle>
               <CardDescription>
-                Uses your dataset&apos;s own latest period and preceding period.
+                Compares your file&apos;s newest date period against the period right before it.
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -139,14 +139,14 @@ export function ComparisonsTab({ sessionId, tableId, filters }: ComparisonsTabPr
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-base">
-                  Pareto 80/20 Concentration ({data.pareto_dimension})
+                  Biggest Contributors ({data.pareto_dimension})
                 </CardTitle>
                 <CardDescription>
-                  {data.pareto_top_count} top segment(s) contribute{" "}
-                  {data.pareto_top_share_pct.toFixed(1)}% of total.
+                  {data.pareto_top_count} top group(s) make up{" "}
+                  {data.pareto_top_share_pct.toFixed(1)}% of the total.
                 </CardDescription>
               </div>
-              <Badge variant="secondary">80/20 Rule</Badge>
+              <Badge variant="primary">80/20 Rule</Badge>
             </div>
           </CardHeader>
           <CardContent className="overflow-x-auto">
@@ -186,20 +186,19 @@ export function ComparisonsTab({ sessionId, tableId, filters }: ComparisonsTabPr
       {data.drivers.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Contributing Factor Associations</CardTitle>
+            <CardTitle className="text-base">What Changed Most</CardTitle>
             <CardDescription>
-              Segment-level shifts associated with the period change (observational
-              association, not causal proof).
+              Groups that shifted the most between the two time periods.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {data.drivers.map((drv, idx) => (
               <div
                 key={`${drv.dimension}-${drv.segment}-${idx}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/50 px-3.5 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background px-3.5 py-2.5 text-xs"
               >
                 <span>{drv.statement}</span>
-                <Badge variant={drv.delta >= 0 ? "secondary" : "warning"} className="font-numeric">
+                <Badge variant={drv.delta >= 0 ? "success" : "warning"} className="font-numeric">
                   {drv.delta >= 0 ? "+" : ""}
                   {drv.delta.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </Badge>

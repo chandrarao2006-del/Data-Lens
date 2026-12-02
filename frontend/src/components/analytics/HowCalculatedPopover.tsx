@@ -33,8 +33,8 @@ export function HowCalculatedPopover({
         aria-expanded={open}
         className="inline-flex items-center gap-1 rounded-md border border-border bg-background/70 px-2 py-0.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
       >
-        <Info className="h-3 w-3 text-primary" />
-        <span>How this was calculated</span>
+        <Info className="h-3 w-3 text-accent-text" />
+        <span>How was this calculated?</span>
       </button>
 
       {open && (

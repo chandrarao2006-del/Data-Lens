@@ -65,7 +65,8 @@ export function downloadChartContainerPng(
     const ctx = canvas.getContext("2d");
     if (ctx) {
       ctx.scale(2, 2);
-      ctx.fillStyle = "#0b1120";
+      const isDark = document.documentElement.classList.contains("dark");
+      ctx.fillStyle = isDark ? "#261B13" : "#FBF5EC";
       ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
       const pngUrl = canvas.toDataURL("image/png");

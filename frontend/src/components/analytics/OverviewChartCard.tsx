@@ -100,7 +100,7 @@ export function OverviewChartCard({
                   type="monotone"
                   dataKey={chart.y_key}
                   name={chart.y_label}
-                  stroke={DESIGN_TOKENS.accents.primary}
+                  stroke={DESIGN_TOKENS.chartPalette[0]}
                   strokeWidth={2.2}
                   dot={{ r: 3 }}
                 />
@@ -128,7 +128,7 @@ export function OverviewChartCard({
                 <Bar
                   dataKey={chart.y_key}
                   name={chart.y_label}
-                  fill={DESIGN_TOKENS.accents.secondary}
+                  fill={DESIGN_TOKENS.chartPalette[1]}
                   radius={[6, 6, 0, 0]}
                 />
               </BarChart>
