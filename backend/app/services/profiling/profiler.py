@@ -1,3 +1,4 @@
+import re
 from typing import Optional
 
 import numpy as np
@@ -61,13 +62,19 @@ def profile_dataframe(
             q3_val = round(float(nums.quantile(0.75)), 6)
 
             iqr = q3_val - q1_val
-            if iqr > 0:
-                lower = q1_val - 1.5 * iqr
-                upper = q3_val + 1.5 * iqr
-                iqr_outliers = int(((nums < lower) | (nums > upper)).sum())
-            if std_val > 0:
-                z_scores = np.abs((nums - mean_val) / std_val)
-                z_outliers = int((z_scores > 3.0).sum())
+            is_id_column = (
+                ptype == "identifier"
+                or srole in {"identifier", "entity_id", "transaction_id"}
+                or bool(re.search(r"(?:^|_)(?:id|uuid|key|code)$", col_str.lower()))
+            )
+            if not is_id_column:
+                if iqr > 0:
+                    lower = q1_val - 1.5 * iqr
+                    upper = q3_val + 1.5 * iqr
+                    iqr_outliers = int(((nums < lower) | (nums > upper)).sum())
+                if std_val > 0:
+                    z_scores = np.abs((nums - mean_val) / std_val)
+                    z_outliers = int((z_scores > 3.0).sum())
 
         elif ptype == "datetime" and len(non_null) > 0:
             dt_series = pd.to_datetime(non_null, errors="coerce").dropna()

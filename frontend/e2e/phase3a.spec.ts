@@ -40,9 +40,7 @@ test.describe("Phase 3a: Profile & Capability Screenshots (Retail, HR, Messy)", 
     await expect(page.getByText("Looks like: Sales & E-commerce")).toBeVisible({
       timeout: 15000,
     });
-    await expect(
-      page.getByText("Sales & E-commerce KPIs (Order Volume, AOV, Pareto)")
-    ).toBeVisible();
+    await expect(page.getByText("Sales & Order Totals")).toBeVisible();
 
     await page.screenshot({
       path: "test-results/phase3a-retail-profile.png",
@@ -95,10 +93,10 @@ test.describe("Phase 3a: Profile & Capability Screenshots (Retail, HR, Messy)", 
     ).toBeVisible({ timeout: 15000 });
     await expect(page.getByText("Looks like: HR & Workforce")).toBeVisible();
     await expect(page.getByText("How clean is your data?", { exact: true })).toBeVisible();
-    await expect(page.getByText("Workforce & Attrition Analytics")).toBeVisible();
+    await expect(page.getByText("Team Size, Pay & Departures")).toBeVisible();
 
     await expect(
-      page.getByText("Sales & E-commerce KPIs (Order Volume, AOV, Pareto)")
+      page.getByText("Sales & Order Totals")
     ).toHaveCount(0);
 
     await page.screenshot({

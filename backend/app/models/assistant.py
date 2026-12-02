@@ -58,6 +58,12 @@ class SuggestionsResponse(BaseModel):
     suggestions: list[SuggestedQuestion]
 
 
+class AssistantStatusResponse(BaseModel):
+    mode: Literal["ai", "basic"]
+    model: str
+    reason: str
+
+
 class AskResponse(BaseModel):
     session_id: str
     table_id: str

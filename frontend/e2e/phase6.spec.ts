@@ -36,7 +36,7 @@ test.describe("Phase 6: Ask Data Lens Assistant", () => {
 
     await page.getByRole("link", { name: "Ask Questions" }).click();
     await expect(page).toHaveURL(/\/app\/assistant$/);
-    await expect(page.getByText("Built-in mode").first()).toBeVisible({
+    await expect(page.getByText("Basic mode").first()).toBeVisible({
       timeout: 15000,
     });
     await expect(

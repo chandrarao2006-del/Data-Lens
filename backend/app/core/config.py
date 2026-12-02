@@ -65,8 +65,16 @@ class Settings(BaseSettings):
         return db_path
 
     @property
+    def cleaned_gemini_api_key(self) -> str:
+        return self.gemini_api_key.strip().strip('"').strip("'").strip()
+
+    @property
+    def cleaned_gemini_model(self) -> str:
+        return self.gemini_model.strip().strip('"').strip("'").strip() or "gemini-2.5-flash"
+
+    @property
     def ai_mode(self) -> Literal["gemini", "builtin"]:
-        return "gemini" if self.gemini_api_key.strip() else "builtin"
+        return "gemini" if self.cleaned_gemini_api_key else "builtin"
 
 
 @lru_cache

@@ -395,7 +395,7 @@ export default function AnalyticsPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Unavailable Analytics Modules (Missing Required Roles)
+                  Not available for this file yet
                 </CardTitle>
               </CardHeader>
               <CardContent className="grid gap-3 md:grid-cols-2">
@@ -408,8 +408,8 @@ export default function AnalyticsPage() {
                     <div>
                       <p className="font-medium">{lk.label}</p>
                       <p className="mt-0.5 text-muted-foreground">{lk.reason}</p>
-                      <p className="mt-1 text-[11px] text-primary">
-                        Requires: {lk.required_roles.join(", ")}
+                      <p className="mt-1 text-[11px] text-accent-text">
+                        Needs: {lk.required_roles.join(", ")}
                       </p>
                     </div>
                   </div>

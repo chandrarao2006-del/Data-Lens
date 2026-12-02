@@ -359,7 +359,7 @@ export default function ExplorerPage() {
                       <th className="px-3 py-2.5 font-medium">Column Name</th>
                       <th className="px-3 py-2.5 font-medium">Data Type</th>
                       <th className="px-3 py-2.5 font-medium">What it means</th>
-                      <th className="px-3 py-2.5 font-medium">Surety</th>
+                      <th className="px-3 py-2.5 font-medium">How sure</th>
                       <th className="px-3 py-2.5 font-medium">Missing</th>
                       <th className="px-3 py-2.5 font-medium">Unique</th>
                       <th className="px-3 py-2.5 font-medium">Quick Summary</th>
@@ -380,7 +380,8 @@ export default function ExplorerPage() {
                             : v.toLocaleString(undefined, { maximumFractionDigits: 2 });
                         summaryText = `min ${fmt(col.min_value)} · med ${fmt(col.median ?? col.min_value)} · max ${fmt(col.max_value)}`;
                         if (col.iqr_outlier_count > 0) {
-                          summaryText += ` · ${col.iqr_outlier_count} IQR outlier(s)`;
+                          const unit = col.iqr_outlier_count === 1 ? "value" : "values";
+                          summaryText += ` · ${col.iqr_outlier_count} unusual ${unit} found in ${col.name}`;
                         }
                       } else if (col.date_min && col.date_max) {
                         summaryText = `${col.date_min.slice(0, 10)} → ${col.date_max.slice(0, 10)}`;
@@ -398,7 +399,7 @@ export default function ExplorerPage() {
                               <span>{col.name}</span>
                               {col.is_high_cardinality && (
                                 <Badge variant="outline" className="text-[10px]">
-                                  high-card
+                                  many unique
                                 </Badge>
                               )}
                             </div>

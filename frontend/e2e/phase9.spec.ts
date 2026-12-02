@@ -19,7 +19,7 @@ test.describe("Phase 9: Demo Presets & Multi-Table Robustness Flow", () => {
     });
     await expect(page.getByText("Retail Sales (sample data)")).toBeVisible();
 
-    await page.getByRole("button", { name: "Load Demo Dataset" }).first().click();
+    await page.getByRole("button", { name: "Load Sample File" }).first().click();
     await expect(page.getByText("Loaded 3 Table(s)")).toBeVisible({
       timeout: 15000,
     });

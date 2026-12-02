@@ -591,6 +591,12 @@ export interface SuggestionsResponse {
   suggestions: SuggestedQuestion[];
 }
 
+export interface AssistantStatusResponse {
+  mode: "ai" | "basic";
+  model: string;
+  reason: string;
+}
+
 export interface AskResponse {
   session_id: string;
   table_id: string;
@@ -800,6 +806,10 @@ export async function apiFetch<T>(
 
 export function getHealth(): Promise<HealthStatus> {
   return apiFetch<HealthStatus>("/api/v1/health");
+}
+
+export function getAssistantStatus(): Promise<AssistantStatusResponse> {
+  return apiFetch<AssistantStatusResponse>("/api/v1/assistant/status");
 }
 
 export function createSession(): Promise<SessionInfo> {

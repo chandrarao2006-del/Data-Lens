@@ -264,7 +264,7 @@ export default function UploadPage() {
                   </div>
                   <p className="text-[11px] text-muted-foreground">{p.description}</p>
                   <Badge variant="outline" className="text-[10px]">
-                    {p.data_source_label} &middot; {p.table_count} table(s)
+                    Sample data &middot; {p.table_count} {p.table_count === 1 ? "table" : "tables"}
                   </Badge>
                 </div>
                 <Button
@@ -278,7 +278,7 @@ export default function UploadPage() {
                   {loadingPresetId === p.preset_id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : null}
-                  Load Demo Dataset
+                  Load Sample File
                 </Button>
               </div>
             ))}

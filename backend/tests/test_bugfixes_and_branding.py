@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.main import create_app
 from app.models.assistant import QueryPlan
 from app.services.assistant.planner import clear_rate_limits
+from app.services.assistant.provider import GeminiProvider
 
 
 @pytest.fixture()
@@ -218,3 +219,111 @@ def test_mocked_gemini_and_friendly_fallback(
             assert fb_res.json()["fallback_notice"] is not None
 
     get_settings.cache_clear()
+
+
+def test_gemini_status_accepts_aq_and_aiza_native_endpoint_and_never_logs_key(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """AQ. and AIza keys hit native generativelanguage.googleapis.com, map error codes, and never expose keys."""
+    monkeypatch.setenv("METADATA_DB_PATH", str(tmp_path / "status_meta.db"))
+    monkeypatch.setenv("SESSION_STORAGE_DIR", str(tmp_path / "status_sessions"))
+
+    secret_aq = "AQ.test_secret_token_98765"
+    monkeypatch.setenv("GEMINI_API_KEY", secret_aq)
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    get_settings.cache_clear()
+
+    from google import genai
+    from google.genai import errors
+
+    real_client = genai.Client(api_key=secret_aq, vertexai=False)
+    assert "generativelanguage.googleapis.com" in str(real_client._api_client._http_options.base_url)
+    assert "x-goog-api-key" in (real_client._api_client._http_options.headers or {})
+
+    app = create_app()
+    with TestClient(app) as client:
+        # 1. Success with AQ. key
+        with patch.object(
+            GeminiProvider,
+            "_build_client",
+            return_value=type(
+                "MockClient",
+                (),
+                {
+                    "models": type(
+                        "MockModels",
+                        (),
+                        {"generate_content": staticmethod(lambda **_kw: type("Resp", (), {"text": "ok"})())},
+                    )()
+                },
+            )(),
+        ):
+            res_ok = client.get("/api/v1/assistant/status")
+            assert res_ok.status_code == 200
+            assert res_ok.json() == {"mode": "ai", "model": "gemini-2.5-flash", "reason": "ok"}
+            assert secret_aq not in res_ok.text
+
+        # 2. Failure cases mapped to safe reason codes + logged without leaking key
+        caplog.clear()
+        cases = [
+            (errors.APIError(401, {"error": {"status": "UNAUTHENTICATED", "message": "Invalid key"}}), "invalid_key"),
+            (errors.APIError(404, {"error": {"status": "NOT_FOUND", "message": "Model not found"}}), "model_not_found"),
+            (errors.APIError(429, {"error": {"status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded"}}), "quota"),
+            (TimeoutError("Request timed out"), "timeout"),
+        ]
+        for exc, expected_reason in cases:
+            def _raise(error: Exception = exc, **_kw: object) -> None:
+                raise error
+
+            mock_client = type("MockClient", (), {"models": type("MockModels", (), {"generate_content": staticmethod(_raise)})()})()
+            with patch.object(GeminiProvider, "_build_client", return_value=mock_client):
+                r = client.get("/api/v1/assistant/status")
+                assert r.status_code == 200
+                body = r.json()
+                assert body["mode"] == "basic"
+                assert body["model"] == "gemini-2.5-flash"
+                assert body["reason"] == expected_reason
+                assert secret_aq not in r.text
+
+        assert secret_aq not in caplog.text
+        assert any("http_status=401" in rec.message for rec in caplog.records)
+        assert any("http_status=404" in rec.message for rec in caplog.records)
+        assert any("http_status=429" in rec.message for rec in caplog.records)
+        assert any("error_type=TimeoutError" in rec.message for rec in caplog.records)
+
+    get_settings.cache_clear()
+
+
+def test_id_columns_skip_outliers_and_plain_outlier_wording(
+    auth_client: tuple[TestClient, str],
+) -> None:
+    """ID columns such as order_item_id skip outlier checks; numeric measures use plain unusual-values wording."""
+    client, sid = auth_client
+    rows = ["order_item_id,amount"]
+    for i in range(1, 35):
+        seq = 1 if i <= 30 else i
+        amt = (100.0 + (i % 5) * 10.0) if i < 34 else 50000.0
+        rows.append(f"{seq},{amt}")
+    tid = _upload_csv(client, sid, "id_outlier_check.csv", "\n".join(rows))
+
+    prof = client.get(
+        f"/api/v1/sessions/{sid}/tables/{tid}/profile",
+        headers={"X-Session-Id": sid},
+    )
+    assert prof.status_code == 200
+    body = prof.json()
+    cols = {c["name"]: c for c in body["columns"]}
+    assert cols["order_item_id"]["iqr_outlier_count"] == 0
+    assert cols["order_item_id"]["zscore_outlier_count"] == 0
+    assert cols["amount"]["iqr_outlier_count"] > 0
+
+    msgs = [iss["message"] for iss in body["quality"]["issues"]]
+    assert not any("order_item_id" in m for m in msgs)
+    assert any("unusual" in m and "found in amount" in m and "IQR" not in m for m in msgs)
+
+    presets = client.get("/api/v1/presets").json()
+    joined_preset_text = " ".join(f"{p['title']} {p['description']}" for p in presets)
+    for tech_word in ["1:N", "RFM", "relational", "Olist", "customer_unique_id", "Attrition"]:
+        assert tech_word not in joined_preset_text

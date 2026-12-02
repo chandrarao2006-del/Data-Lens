@@ -28,7 +28,7 @@ def health_check() -> HealthResponse:
         app_name=settings.app_name,
         environment=settings.app_env,
         ai_mode=settings.ai_mode,
-        gemini_model=settings.gemini_model,
+        gemini_model=settings.cleaned_gemini_model,
         duckdb_version=str(duck_version),
         session_ttl_minutes=settings.session_ttl_minutes,
     )

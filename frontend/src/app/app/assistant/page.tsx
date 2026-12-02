@@ -31,6 +31,7 @@ import {
 } from "recharts";
 import {
   askAssistant,
+  getAssistantStatus,
   getAssistantSuggestions,
   getSessionTables,
   type AskResponse,
@@ -39,6 +40,8 @@ import { DESIGN_TOKENS } from "@/lib/tokens";
 import { useSessionStore } from "@/store/sessionStore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { HelpTip } from "@/components/ui/HelpTip";
+import { describeAssistantReason } from "@/components/layout/Topbar";
 import {
   Card,
   CardContent,
@@ -74,6 +77,14 @@ export default function AssistantPage() {
     queryKey: ["assistant-suggestions", sessionId, effectiveTableId],
     queryFn: () => getAssistantSuggestions(sessionId!, effectiveTableId!),
     enabled: Boolean(sessionId && effectiveTableId),
+  });
+
+  const { data: assistantStatus } = useQuery({
+    queryKey: ["assistant-status"],
+    queryFn: getAssistantStatus,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    retry: 1,
   });
 
   const [inputValue, setInputValue] = React.useState("");
@@ -150,11 +161,16 @@ export default function AssistantPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge variant={sugData?.mode === "gemini" ? "primary" : "secondary"}>
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            <Badge variant={assistantStatus?.mode === "ai" ? "primary" : "secondary"}>
               <Sparkles className="h-3 w-3" />
-              {sugData?.ai_label ?? "Built-in mode"}
+              {assistantStatus?.mode === "ai" ? "AI Mode" : "Basic mode"}
             </Badge>
+            {assistantStatus && assistantStatus.mode !== "ai" && (
+              <HelpTip
+                text={describeAssistantReason(assistantStatus.reason, assistantStatus.model)}
+              />
+            )}
           </div>
           <h1 className="font-display text-2xl font-bold tracking-tight">Ask Questions</h1>
           <p className="mt-1 text-base text-muted-foreground">
@@ -254,7 +270,7 @@ export default function AssistantPage() {
                   {resp && (
                     <div className="flex items-center gap-2">
                       <Badge variant={resp.mode === "gemini" ? "primary" : "secondary"}>
-                        {resp.ai_label}
+                        {resp.mode === "gemini" ? "AI Mode" : "Basic mode"}
                       </Badge>
                       <HowCalculatedPopover
                         title="How we got this answer"

@@ -85,12 +85,13 @@ def compute_quality_score(
         )
     for c in columns:
         if c.iqr_outlier_count > 0:
+            unit = "value" if c.iqr_outlier_count == 1 else "values"
             issues.append(
                 QualityIssue(
                     severity="info",
                     category="validity",
                     column=c.name,
-                    message=f"Flagged {c.iqr_outlier_count} IQR outlier(s) in '{c.name}' (preserved, never silently deleted).",
+                    message=f"{c.iqr_outlier_count} unusual {unit} found in {c.name}",
                 )
             )
 

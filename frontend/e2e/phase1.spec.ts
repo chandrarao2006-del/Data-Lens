@@ -39,8 +39,8 @@ test.describe("Phase 1: Landing Page & App Shell", () => {
       await skipTour.click();
     }
 
-    // Verify backend health badge & session initialization
-    await expect(page.getByText(/Built-in Mode|AI Mode/)).toBeVisible({
+    // Verify backend status badge & workspace readiness
+    await expect(page.getByText(/Basic mode|AI Mode/)).toBeVisible({
       timeout: 10000,
     });
     await expect(page.getByText("Private Workspace").first()).toBeVisible({

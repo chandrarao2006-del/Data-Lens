@@ -109,7 +109,7 @@ export function InsightsTab({ sessionId, tableId, filters }: InsightsTabProps) {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Skipped Insight Rules (Missing Required Roles)
+              Not available for this file yet
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2.5 md:grid-cols-2">

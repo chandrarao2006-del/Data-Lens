@@ -82,11 +82,12 @@ def generate_smart_insights(
     outlier_cols = [c for c in measures if c.iqr_outlier_count > 0]
     if outlier_cols:
         top_out = max(outlier_cols, key=lambda c: c.iqr_outlier_count)
+        unit = "value" if top_out.iqr_outlier_count == 1 else "values"
         insights.append(
             InsightCard(
                 insight_id="distribution_outliers",
                 category="distribution",
-                title=f"Extreme values flagged in '{top_out.name}' ({top_out.iqr_outlier_count} IQR outlier(s))",
+                title=f"{top_out.iqr_outlier_count} unusual {unit} found in {top_out.name}",
                 supporting_numbers={
                     "column": top_out.name,
                     "iqr_outliers": top_out.iqr_outlier_count,
@@ -95,12 +96,12 @@ def generate_smart_insights(
                     "max": top_out.max_value,
                 },
                 explanation=(
-                    f"'{top_out.name}' has {top_out.iqr_outlier_count} record(s) outside 1.5×IQR "
-                    f"(median {top_out.median}, mean {top_out.mean}, max {top_out.max_value})."
+                    f"{top_out.iqr_outlier_count} unusual {unit} found in {top_out.name} "
+                    f"(middle value {top_out.median}, average {top_out.mean}, highest {top_out.max_value})."
                 ),
-                business_implication="High-magnitude outliers can pull arithmetic means above typical records.",
-                suggested_action="Use median alongside mean in reports, or inspect outliers in Cleaning Workbench.",
-                evidence_note="Computed via Tukey 1.5×IQR fence; outliers are preserved, never silently removed.",
+                business_implication="A few very large or small numbers can pull the average away from typical rows.",
+                suggested_action="Check the middle value alongside the average, or review those rows under Clean & Undo.",
+                evidence_note="Spread check preserved all values without removing any rows.",
                 confidence="high",
                 required_roles=["numeric measure"],
             )

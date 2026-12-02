@@ -30,25 +30,25 @@ def compute_capabilities(
         CapabilityItem(
             module_id="tier1_explorer",
             tier="tier_1",
-            label="Data Explorer, Quality Score, Distributions & AI Q&A",
+            label="Explore Data, Quality & Questions",
             enabled=tier_1,
             requires=["At least 1 row and 1 column"],
             missing_roles=[] if tier_1 else ["non_empty_table"],
-            reason="Unlocked for any non-empty tabular dataset." if tier_1 else "Table has no usable rows or columns.",
+            reason="Ready for any table with rows and columns." if tier_1 else "This file has no usable rows or columns.",
         ),
         CapabilityItem(
             module_id="tier1_correlations",
             tier="tier_1",
-            label="Numeric Correlations & Scatter Matrix",
+            label="See What Moves Together",
             enabled=len(numeric_cols) >= 2,
             requires=["At least 2 numeric columns"],
             missing_roles=[] if len(numeric_cols) >= 2 else ["2+ numeric measures"],
-            reason=f"Found {len(numeric_cols)} numeric column(s)." if len(numeric_cols) >= 2 else "Requires at least 2 numeric columns to compute correlations.",
+            reason=f"Found {len(numeric_cols)} number column(s)." if len(numeric_cols) >= 2 else "Needs at least 2 number columns to compare.",
         ),
         CapabilityItem(
             module_id="tier2_trends",
             tier="tier_2",
-            label="Time Trends, Period Comparisons & Anomaly Detection",
+            label="Track Changes Over Time",
             enabled=tier_2,
             requires=["date", "numeric measure"],
             missing_roles=[
@@ -57,15 +57,15 @@ def compute_capabilities(
                 if not ok
             ],
             reason=(
-                f"Using date '{date_cols[0].name}' and measure '{numeric_cols[0].name}'."
+                f"Using date '{date_cols[0].name}' and '{numeric_cols[0].name}'."
                 if tier_2
-                else "Map at least one Date column and one numeric Measure column to unlock time-series analysis."
+                else "Mark one Date column and one number column to track changes over time."
             ),
         ),
         CapabilityItem(
             module_id="tier2_forecasting",
             tier="tier_2",
-            label="Time-Series Forecasting",
+            label="Predict Future Numbers",
             enabled=tier_2 and row_count >= 12,
             requires=["date", "numeric measure", ">= 12 rows/periods"],
             missing_roles=[
@@ -74,15 +74,15 @@ def compute_capabilities(
                 *(["history >= 12 rows"] if row_count < 12 else []),
             ],
             reason=(
-                "Sufficient time-series points for rolling-origin evaluation."
+                "Enough date history to estimate future periods."
                 if (tier_2 and row_count >= 12)
-                else f"Requires Date + Numeric Measure + sufficient history (currently {row_count} row(s))."
+                else f"Needs a Date column, a number column, and at least 12 rows (has {row_count})."
             ),
         ),
         CapabilityItem(
             module_id="tier3_entity",
             tier="tier_3",
-            label="Entity Retention, Cohorts & RFM Segmentation",
+            label="Customer Return & Group Patterns",
             enabled=tier_3,
             requires=["entity_id", "date"],
             missing_roles=[
@@ -91,15 +91,15 @@ def compute_capabilities(
                 if not ok
             ],
             reason=(
-                f"Tracking entity '{entity_cols[0].name}' over '{date_cols[0].name}'."
+                f"Following '{entity_cols[0].name}' over '{date_cols[0].name}'."
                 if tier_3
-                else "Requires an Entity ID (e.g., customer/user/employee/patient ID) and a Date column."
+                else "Needs an ID column (like customer or employee ID) and a Date column."
             ),
         ),
         CapabilityItem(
             module_id="ml_clustering",
             tier="ml",
-            label="Unsupervised K-Means Segmentation & PCA Preview",
+            label="Find Similar Groups Automatically",
             enabled=len(numeric_cols) >= 2 and row_count >= 10,
             requires=["2+ numeric columns", ">= 10 rows"],
             missing_roles=[
@@ -107,9 +107,9 @@ def compute_capabilities(
                 *(["10+ rows"] if row_count < 10 else []),
             ],
             reason=(
-                "Ready for unsupervised clustering."
+                "Ready to spot similar groups in your number columns."
                 if (len(numeric_cols) >= 2 and row_count >= 10)
-                else "Requires at least 2 numeric columns and 10 rows."
+                else "Needs at least 2 number columns and 10 rows."
             ),
         ),
     ]
@@ -121,11 +121,11 @@ def compute_capabilities(
             CapabilityItem(
                 module_id="domain_ecommerce",
                 tier="domain",
-                label="Sales & E-commerce KPIs (Order Volume, AOV, Pareto)",
+                label="Sales & Order Totals",
                 enabled=has_ecom,
                 requires=["transaction_id", "revenue or price"],
                 missing_roles=[] if has_ecom else ["revenue/price"],
-                reason="E-commerce roles detected." if has_ecom else "Map a revenue/price column to enable Sales KPIs.",
+                reason="Works great with your sales columns." if has_ecom else "Mark a price or sales column to see sales summaries.",
             )
         )
     elif domain_info.domain == "hr_workforce":
@@ -134,11 +134,11 @@ def compute_capabilities(
             CapabilityItem(
                 module_id="domain_hr",
                 tier="domain",
-                label="Workforce & Attrition Analytics",
+                label="Team Size, Pay & Departures",
                 enabled=has_hr,
                 requires=["department/category or target (attrition)"],
                 missing_roles=[] if has_hr else ["category/target"],
-                reason="HR workforce vocabulary detected (headcount, tenure, attrition drivers).",
+                reason="Found team, pay, or staff columns.",
             )
         )
     elif domain_info.domain == "finance_accounting":
@@ -147,11 +147,11 @@ def compute_capabilities(
             CapabilityItem(
                 module_id="domain_finance",
                 tier="domain",
-                label="Financial Flow & Variance Overview",
+                label="Money In, Costs & Differences",
                 enabled=has_fin,
                 requires=["amount/revenue/cost"],
                 missing_roles=[] if has_fin else ["numeric measure"],
-                reason="Finance roles detected for cashflow and variance summaries.",
+                reason="Found money and amount columns.",
             )
         )
     elif domain_info.domain == "survey_feedback" or "rating" in roles:
@@ -159,11 +159,11 @@ def compute_capabilities(
             CapabilityItem(
                 module_id="domain_survey",
                 tier="domain",
-                label="Rating & Sentiment Score Breakdown",
+                label="Ratings & Feedback Summary",
                 enabled="rating" in roles or len(numeric_cols) >= 1,
                 requires=["rating"],
                 missing_roles=[] if "rating" in roles else ["rating"],
-                reason="Rating/feedback distribution unlocked.",
+                reason="Ready to summarize ratings and feedback.",
             )
         )
 
