@@ -1,110 +1,187 @@
-# Data Lens (Universal Edition)
+# Data Lens
 
-> **"Your Data. Your Questions. Intelligent Insights."**  
-> Domain-agnostic AI-powered Business Intelligence, Statistical Forecasting & Data Analytics Platform.
+**Your Data. Your Questions. Intelligent Insights.**
 
-## Architecture Overview
+Data Lens is a web app that turns a business data file into a dashboard, answers questions in plain English, predicts future sales and writes a report. You do not need to know coding or data science.
 
-Data Lens separates deterministic computation (**Python + DuckDB + Pandas + Statsmodels + Scikit-learn**) from natural-language planning and narration (**Google Gemini API or Built-in Rule Engine**). The LLM never computes numbers and never emits executable Python.
+**Live demo:** https://data-lens-26.vercel.app
+(The free server sleeps when idle. The first load can take 30 to 60 seconds.)
 
-```mermaid
-flowchart LR
-  User["Browser UI (Next.js App Router)"] -->|"/api/v1 rewrite proxy (httpOnly Cookie)"| API["FastAPI Backend"]
-  API -->|"Validate Cookie + CORS + Rate Limit"| Ingest["Universal Ingestion & Normalizer"]
-  Ingest -->|"Immutable Raw + Ephemeral Parquet"| Storage["Per-Session Temp Storage"]
-  API -->|"SQLite Metadata Only"| MetaDB["SQLite (Sessions & Settings)"]
-  API -->|"Parameterized Queries"| Duck["DuckDB Engine (KPIs, Joins, Explorer, Pareto)"]
-  API -->|"Schema Whitelist + sqlglot AST Guard"| Assist["Ask Data Lens (Gemini / Built-in Mode)"]
-  Assist --> Duck
-  API -->|"Chronological Holdout + Zero-Leakage ML"| ML["Statsmodels / Scikit-learn Studio"]
-  API -->|"ReportLab + OWASP CSV Guard"| Export["Executive PDF & Safe CSV"]
-```
-
-### Privacy & Security Model
-- **Unguessable Session Isolation**: Each session gets an `httpOnly; SameSite=Lax` cookie (`datalens_session_token`, automatically `Secure` in production) matched against `sessionId`, verified on every request.
-- **Ephemeral Parquet Storage**: Uploaded files are normalized into temporary per-session Parquet files (`SESSION_STORAGE_DIR`), never committed to the repo, and wiped automatically upon session deletion/expiry unless saved.
-- **SQL & Export Guards**: Assistant queries execute strictly as a single read-only `SELECT` over `active_table` verified by `sqlglot` against whitelisted column names. All CSV exports pass through an OWASP formula-injection guard (`sanitize_csv_cell`).
-- **Backend-Only AI Keys**: `GEMINI_API_KEY` stays strictly in backend `.env`; without a key, Data Lens runs smoothly in **Built-in mode**.
+<!-- Add screenshots here: landing page, analytics dashboard, assistant, forecasting -->
 
 ---
 
-## Local Setup (`C:\dev\datalens`)
+## What it does
 
-> [!NOTE]
-> **Node.js LTS Fallback Note**: Verified locally with Node `v26.9.0`. If you encounter native addon or tooling issues on a newer Node release, switch to **Node 20 LTS** or **Node 22 LTS** (`nvm use 22`).
+1. **Upload** a CSV, Excel, JSON, Parquet or ZIP file.
+2. **Understand** it: Data Lens finds what each column means, checks data quality, and shows what it can do with your file.
+3. **Explore** charts, KPIs, filters, period comparisons and customer groups.
+4. **Ask** questions like "top 5 products by profit". You get the answer, a table, a chart and how it was calculated.
+5. **Predict** the next months with a confidence range.
+6. **Share** an executive PDF report or a safe CSV.
 
-### 1. Environment Variables
-Copy `.env.example` to `.env` in `C:\dev\datalens` (set `GEMINI_API_KEY` and `GEMINI_MODEL` optionally).
+It works with any table of data (sales, HR, finance, surveys). E-commerce and retail get the deepest support.
 
-### 2. Backend (`C:\dev\datalens\backend`)
-```powershell
-cd C:\dev\datalens\backend
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+---
+
+## Features
+
+| Feature | Description |
+|---|---|
+| Smart upload | CSV, TSV, TXT, XLSX, XLS, JSON, Parquet, ZIP, multi-sheet Excel. Handles messy files: title rows, European decimals, currency symbols, percentages, mixed dates, Excel serial dates |
+| Data understanding | Column types, meanings and dataset domain with confidence scores. You can correct them |
+| Data quality score | Completeness, uniqueness, validity and consistency, with the formula shown |
+| Cleaning with undo | Remove duplicates, fill missing values, treat outliers. Preview before apply, one click to undo |
+| Safe table joins | Detects keys and relationships, pre-aggregates the "many" side, and checks totals before and after the join |
+| Dashboard | KPI cards, trends, global filters, period comparisons, Pareto 80/20 |
+| Smart insights | Written findings with numbers, meaning and a suggested action |
+| Ask Data Lens | Plain-English questions, follow-ups, "How this was calculated" panel |
+| Customer intelligence | New vs repeat, cohorts, RFM segments, K-Means groups |
+| Forecasting | Naive, moving average, linear trend, Holt-Winters, ARIMA with time-ordered evaluation and confidence ranges |
+| Reports | Executive PDF (ReportLab) and formula-safe CSV |
+| Privacy | Per-session private cookie, temporary storage, delete-my-data button |
+
+---
+
+## How the AI stays honest
+
+> **Python calculates. The AI only explains.**
+
+- The AI turns your question into a structured query plan. It never writes code that runs.
+- The plan is checked against the real columns of your file, then executed with DuckDB and Pandas.
+- Only the verified result is explained back to you.
+- If a column does not exist, Data Lens says so instead of guessing.
+- Without a Gemini key the app falls back to a built-in rule-based assistant.
+- Forecasts are labelled "Estimates, not guarantees".
+
+---
+
+## Tech stack
+
+**Frontend:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts, Framer Motion, TanStack Query, Zustand
+
+**Backend:** Python 3.11, FastAPI, Pydantic v2, Pandas, NumPy, DuckDB, PyArrow, Scikit-learn, Statsmodels, openpyxl, chardet, sqlglot, ReportLab
+
+**AI:** Google Gemini API (backend only), with a built-in fallback assistant
+
+**Storage:** SQLite for settings, temporary Parquet files per session
+
+**Quality:** pytest, ruff, mypy, ESLint, TypeScript, Playwright
+
+**Hosting:** Vercel (frontend), Render (backend), GitHub
+
+---
+
+## Architecture
+
+```
+Browser (Next.js on Vercel)
+   |  /api rewrite (one origin, so cookies work)
+   v
+FastAPI backend (Render)
+   Upload -> Validate -> Parse and normalise -> Parquet
+   -> Profile and quality -> Types, roles, domain -> Capabilities
+   -> DuckDB analytics | Insights | Forecasting | Customers | AI assistant
+   -> PDF / CSV reports
+```
+
+---
+
+## Run it on your computer
+
+You need Python 3.11, Node.js (22 or 24 LTS recommended) and Git.
+
+**Backend**
+```bash
+cd backend
+python -m venv .venv
+# Windows: .\.venv\Scripts\Activate.ps1     Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-ruff check app tests scripts
-mypy app
-pytest -vv -o addopts=""
+cp ../.env.example .env        # then edit the values
 uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. Frontend (`C:\dev\datalens\frontend`)
-```powershell
-cd C:\dev\datalens\frontend
+**Frontend**
+```bash
+cd frontend
 npm install
-npm run typecheck
-npm run lint
-npm run build
 npm run dev
 ```
-Open `http://localhost:3000`.
 
-### 4. End-to-End Playwright Suite & Stress Fixture Generator
-```powershell
-cd C:\dev\datalens
-node frontend/scripts/run-e2e.mjs
+Open http://localhost:3000.
 
-# Optional: generate non-committed 220-col & 1M-row stress fixtures in data/generated/
-cd C:\dev\datalens\backend
-.\.venv\Scripts\python.exe scripts\generate_test_fixtures.py
+**Tests**
+```bash
+cd backend && pytest && ruff check app tests && mypy app
+cd frontend && npm run typecheck && npm run lint && npm run build
 ```
 
 ---
 
-## Docker & Cloud Deployment
-- **Docker Compose (Local Production Simulation)**:
-  ```powershell
-  cd C:\dev\datalens
-  docker compose up --build
-  ```
-- **Backend (`render.yaml` / `backend/Dockerfile`)**: Deploy FastAPI on Render with `APP_ENV=production`, `COOKIE_SECURE=true`, generated `SESSION_SECRET`, and explicit `CORS_ORIGINS`.
-- **Frontend (`frontend/vercel.json` / `frontend/Dockerfile`)**: Deploy Next.js on Vercel with `BACKEND_INTERNAL_URL` pointing to your Render backend URL so `/api/v1/:path*` stays same-origin.
+## Environment variables
+
+Copy `.env.example` to `.env`. Never commit `.env`.
+
+| Variable | Purpose |
+|---|---|
+| `SESSION_SECRET` | Long random string used to sign session tokens |
+| `CORS_ORIGINS` | Your frontend URL, with no trailing slash |
+| `GEMINI_API_KEY` | Optional. Without it the built-in assistant is used |
+| `GEMINI_MODEL` | Gemini model name |
+| `BACKEND_URL` | Set on the frontend so `/api` is proxied to the backend |
+| `MAX_UPLOAD_MB` | Maximum file size (default 25) |
 
 ---
 
-## Completed Build Phases (1–10)
-- **Phase 1**: Project architecture, FastAPI health & `httpOnly` session API, landing page, responsive app shell, command palette (`Ctrl+K`).
-- **Phase 2**: Universal ingestion (`CSV`, `TSV`, `TXT`, `XLSX/XLS/XLSM` multi-sheet, `JSON`, `Parquet`, `ZIP`), magic-byte/zip-slip/ZIP-limit guards, locale decimals, Excel serial dates, `0–1` percentages.
-- **Phase 3a & 3b**: 3-layer Type → Role → Domain inference, exact weighted Data Quality Score (`0.35*C + 0.25*U + 0.25*V + 0.15*K`), capability matrix, cleaning + snapshot undo, exact DuckDB candidate-key detection (`1:1`, `1:N`, `N:M`) & pre-aggregated joins with measure audit.
-- **Phase 4a & 4b**: DuckDB overview KPIs using dataset column labels and max date, global filters, `"How this was calculated"` popovers, Data Explorer grid, pivot builder, custom charts, Pearson correlations, PNG & sanitized CSV exports.
-- **Phase 5**: Period-over-period comparisons (`pct_change=None` on zero baselines), Pareto 80/20 concentration, associative driver breakdown (`associated with`), role-gated Smart Insights.
-- **Phase 6**: Ask Data Lens (`Built-in mode` & `Gemini AI mode`), schema-generated prompts, follow-up context, `sqlglot` AST single-`SELECT` guard, SQL & QueryPlan audit drawer.
-- **Phase 7**: Time-series forecasting tournament (Naive, Moving Average, Linear Trend, Holt-Winters ETS, ARIMA) with chronological rolling-origin validation, zero train/test leakage, `safe_mape`, confidence bands, plus Entity Cohorts, dataset-max-date RFM, silhouette-selected K-Means + 2D PCA, and leakage-guarded supervised baseline.
-- **Phase 8**: ReportLab multi-section executive PDF export, formula-safe CSV export, mobile responsive navigation.
-- **Phase 9**: Built-in Demo Presets (Olist 3-table, Superstore, HR) clearly labeled `"Demo data"`, 8-fixture robustness matrix (up to 1,000,000 rows & 220 columns), security/privacy audit.
-- **Phase 10**: Dockerfiles, `docker-compose.yml`, `render.yaml`, `vercel.json`, documentation & portfolio demo guide.
+## Deploy
+
+- **Backend (Render):** connect the repo, use the Blueprint (`render.yaml`), set `SESSION_SECRET`, `CORS_ORIGINS` and optionally `GEMINI_API_KEY`.
+- **Frontend (Vercel):** import the repo, set Root Directory to `frontend`, add `BACKEND_URL`.
+- After Vercel gives you the link, set `CORS_ORIGINS` on Render to that link.
+
+See `DEPLOY.md` for click-by-click steps.
 
 ---
 
-## Live 5-Minute Demo Script (Portfolio Walkthrough)
-1. **Universal Upload & Quality (`/app/upload` → `/app/explorer`)**: Load the **HR Workforce** or messy CSV first to show Data Lens inferring HR domain with zero retail assumptions, weighted Data Quality Score breakdown, and reversible Cleaning Undo.
-2. **Multi-Table Integrity (`/app/relationships`)**: Load the **Olist E-Commerce** multi-table demo (`orders`, `order_items`, `customers`), show exact DuckDB `1:N` detection on `order_id`, and demonstrate how pre-aggregating `order_items` prevents measure inflation (`SUM(price)` conserved).
-3. **Adaptive BI & Smart Insights (`/app/analytics`)**: Switch datasets and show KPI labels, max-date anchoring (`Latest in dataset`), global filters, Pareto 80/20, and `"How this was calculated"` transparency.
-4. **Ask Data Lens (`/app/assistant`)**: Run a suggested prompt and a follow-up (`"what about by ..."`), expanding the `sqlglot`-validated SQL & `QueryPlan` drawer.
-5. **Forecasting, ML & PDF Report (`/app/forecasting`, `/app/entities`, `/app/reports`)**: Show rolling-origin champion selection with `"Estimates, not guarantees"`, K-Means PCA clusters, and download a multi-section ReportLab PDF.
+## Security and privacy
 
-## B.Tech Data Science Interview Talking Points
-- **Why DuckDB + Parquet instead of running everything in Pandas?** DuckDB executes columnar aggregations and multi-table exact key checks over 1M-row Parquet files in sub-second memory footprint with SQL transparency.
-- **How do you guarantee the AI Assistant never hallucinates metrics?** The LLM only outputs a Pydantic-validated `QueryPlan` over whitelisted column names; `sqlglot` verifies single-`SELECT` read-only AST semantics, DuckDB computes the numbers, and the narrator only verbalizes returned rows.
-- **How do you prevent data leakage in forecasting and ML?** Time-series models evaluate via chronological rolling-origin folds (`train[:split_idx]`) where future observations never touch scalers or trend fits; supervised ML enforces `train_test_split` before imputation/encoding inside `sklearn.pipeline.Pipeline` and warns on ID/high-cardinality columns.
-- **How do you avoid 1:N join fan-out errors?** Before joining tables, exact DuckDB `COUNT(*)` vs `COUNT(DISTINCT key)` checks detect `1:N` cardinality and pre-aggregate child numeric measures to the parent grain, auditing `sum_before == sum_after`.
+- File type is checked by extension and real file contents. Empty, corrupt and password-protected files are rejected with friendly errors.
+- Original uploads are never changed. Cleaning works on a copy with an undo log.
+- Each user gets an unguessable, signed, httpOnly cookie. Sessions expire and files are deleted.
+- No arbitrary code from the AI is executed. Only validated, read-only queries run.
+- CSV exports neutralise spreadsheet formula injection.
+- API keys live only on the backend.
+
+Free-tier note: uploaded data is temporary and may disappear when the server restarts. Do not upload private or confidential data to the public demo.
+
+---
+
+## Test data
+
+Use any retail file, such as Kaggle's Sample Superstore, or the Olist Brazilian E-Commerce dataset (place the CSV files in `data/raw/`). Built-in demo presets are synthetic and labelled as sample data.
+
+---
+
+## Limitations
+
+- Free hosting sleeps when idle and data is temporary.
+- Files are limited to 25 MB.
+- Forecasts are estimates. Data with no trend gives near-flat predictions.
+- Analysis is instant on uploaded files. Live database connections are not built yet.
+
+## Roadmap
+
+- Live database and API connectors
+- User accounts and saved projects
+- Paid hosting with persistent storage
+- More languages
+
+---
+
+## License
+
+Add your license here (for example MIT).
+
+## Author
+
+Built by [Your Name]. Connect with me on [LinkedIn](https://www.linkedin.com/).
